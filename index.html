@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>라이벌즈 아레나</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신나는 블록 장난감 총싸움, 초등학생도 바로 아는 큰 버튼
+   IDEA: 장난감 박스 포장지 — 진한 파랑 바탕에 노란 별
+   PICTURE: 게임 화면 자체, 로비에서는 돌아가는 무기 미리보기
+   COLOUR and TYPE: 파랑 #1f5eff, 흰 카드, 별 노랑 #ffc928 / Black Han Sans + Jua
+   LAYOUT: 상단 제목과 별, 탭, 큰 카드 그리드. 게임 중에는 HUD만 */
+:root{color-scheme:light;--blue:#1f5eff;--deep:#1238a8;--star:#ffc928;--ink:#13203f;--card:#fff;--line:#d9e2ff;--t0:#3b82f6;--t1:#ef4444;--t2:#22c55e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:var(--ink);font:16px/1.45 Jua,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;color:inherit}
+button:focus-visible{outline:3px solid var(--star);outline-offset:2px}
+h1,h2,.big{font-family:"Black Han Sans",Jua,sans-serif;font-weight:400}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#lobby{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(120% 80% at 80% 0%,#3d7bff 0%,var(--blue) 40%,var(--deep) 100%);overflow:hidden}
+#lobby header{display:flex;align-items:center;gap:12px;padding:10px max(3vw,14px) 6px}
+#lobby h1{margin:0;font-size:clamp(26px,4.4vw,42px);color:#fff;line-height:1;text-shadow:0 3px 0 #0b2470}
+#lobby h1 small{display:block;font:14px Jua,sans-serif;color:#cfe0ff;text-shadow:none;margin-top:4px}
+.starpill{margin-left:auto;background:#0b2470;color:var(--star);padding:6px 14px;border-radius:99px;font-size:20px;white-space:nowrap;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+#tabs{display:flex;gap:6px;padding:4px max(3vw,14px) 8px;overflow-x:auto}
+#tabs button{flex:none;background:rgba(255,255,255,.16);color:#fff;padding:0 16px;font-size:17px}
+#tabs button.on{background:#fff;color:var(--blue);box-shadow:0 4px 0 #0b2470}
+#panel{flex:1;overflow-y:auto;padding:6px max(3vw,14px) 24px;touch-action:pan-y}
+.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 5px 0 rgba(11,36,112,.45)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.cols{grid-template-columns:minmax(0,1fr)}}
+.sec{font-size:14px;color:#5a6a95;margin:2px 0 8px}
+.chip{background:#eef3ff;color:var(--ink);padding:0 14px;font-size:16px}
+.chip.on{background:var(--blue);color:#fff}
+.go{background:var(--star);color:#3b2a00;font-family:"Black Han Sans",sans-serif;font-size:26px;padding:10px 28px;box-shadow:0 6px 0 #c48d00;width:100%}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #c48d00}
+.btn{background:var(--blue);color:#fff;padding:0 16px}
+.btn.gray{background:#e4e9f7;color:#7782a3}
+.wcard{border:2px solid var(--line);border-radius:14px;padding:8px 10px;background:#fff;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:96px}
+.wcard.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,94,255,.25)}
+.wcard .nm{font-size:17px;line-height:1.15}
+.wcard .meta{font-size:13px;color:#6a7699;display:flex;justify-content:space-between;gap:6px}
+.tier0{color:#6a7699}.tier1{color:#1f9d55}.tier2{color:#8b3dff}.tier3{color:#e08a00}
+.bar{height:7px;background:#eef1f8;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue);border-radius:9px}
+.stat{display:grid;grid-template-columns:3.2em minmax(0,1fr);gap:6px;align-items:center;font-size:13px;color:#6a7699}
+.slots4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:520px){.slots4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.slotc{background:#eef3ff;border-radius:14px;padding:10px;text-align:left;border:2px solid transparent;min-height:78px}
+.slotc.on{border-color:var(--blue);background:#fff}
+.slotc b{display:block;font-size:13px;color:#5a6a95;font-weight:400}
+.slotc span{font-size:17px}
+.pv{width:100%;height:220px;border-radius:14px;background:radial-gradient(circle at 50% 40%,#ffffff,#dfe8ff);display:block}
+.sw{width:100%;aspect-ratio:1;border-radius:12px;border:3px solid #fff;box-shadow:0 0 0 2px var(--line);background-size:cover;position:relative}
+.wrapbtn{background:none;padding:0;text-align:center;font-size:13px;color:var(--ink);display:flex;flex-direction:column;gap:4px;min-height:0}
+.wrapbtn.sel .sw{box-shadow:0 0 0 4px var(--blue)}
+.wrapbtn.lock .sw{filter:grayscale(1) brightness(.6)}
+.wrapbtn.lock .sw::after{content:"잠김";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:14px}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:10px}
+.party{display:flex;gap:8px;flex-wrap:wrap}
+.pm{background:#eef3ff;border-radius:12px;padding:6px 12px;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block}
+.reel{height:110px;overflow:hidden;border-radius:14px;background:#0b2470;position:relative}
+.reel .strip{display:flex;gap:8px;padding:10px;position:absolute;left:0;top:0;will-change:transform}
+.reel .strip div{width:90px;height:90px;border-radius:12px;flex:none;background-size:cover;border:3px solid #fff}
+.reel::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--star)}
+input[type=text]{font:inherit;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;width:160px}
+</style>
+<div id="lobby">
+  <header>
+    <h1>라이벌즈 아레나<small>무기 150종 · 1:1부터 3:3:3까지</small></h1>
+    <div class="starpill">★ <b id="starCount">0</b></div>
+  </header>
+  <nav id="tabs">
+    <button data-t="play" class="on">플레이</button>
+    <button data-t="arsenal">무기고</button>
+    <button data-t="shop">상점</button>
+    <button data-t="wrap">래핑</button>
+    <button data-t="case">스킨케이스</button>
+  </nav>
+  <main id="panel"><div class="card">게임을 불러오는 중이에요...</div></main>
+</div>
+
+<style>
+#game{position:fixed;inset:0;background:#000}
+#game canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;pointer-events:none;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+#topbar{top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
+.tpill{background:rgba(0,0,0,.45);border-radius:12px;padding:4px 10px;display:flex;align-items:center;gap:6px;font-size:18px}
+.tpill i{width:9px;height:9px;border-radius:50%;display:inline-block;background:currentColor}
+.tpill i.dead{opacity:.25}
+#timer{font-family:"Black Han Sans",sans-serif;font-size:22px;background:rgba(0,0,0,.55);padding:2px 12px;border-radius:10px}
+#exitBtn{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.5);color:#fff;padding:0 14px;font-size:16px;pointer-events:auto;z-index:5}
+#minimap{top:58px;left:8px;width:110px;height:110px;border-radius:12px;background:rgba(0,0,0,.35);border:2px solid rgba(255,255,255,.4)}
+#killfeed{top:8px;right:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-end;font-size:14px}
+#killfeed div{background:rgba(0,0,0,.5);padding:3px 10px;border-radius:8px}
+#cross{left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px}
+#cross::before,#cross::after{content:"";position:absolute;background:#fff;box-shadow:0 0 2px #000}
+#cross::before{left:12px;top:0;width:2px;height:26px}#cross::after{top:12px;left:0;height:2px;width:26px}
+#cross.melee::before{height:8px;top:9px}#cross.melee::after{width:8px;left:9px}
+#hitm{left:50%;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;opacity:0;transition:opacity .15s}
+#hitm::before,#hitm::after{content:"";position:absolute;left:14px;top:-2px;width:3px;height:34px;background:#fff;transform:rotate(45deg)}
+#hitm::after{transform:rotate(-45deg)}#hitm.head::before,#hitm.head::after{background:#ffd000}
+#scope{inset:0;background:radial-gradient(circle at 50% 50%,transparent 0,transparent 32vmin,#000 32.3vmin);display:none}
+#scope::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
+#scope::after{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:#000}
+#bottom{left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;width:min(560px,70vw)}
+#hpwrap{width:100%;height:20px;background:rgba(0,0,0,.5);border-radius:10px;overflow:hidden;position:relative}
+#hpbar{height:100%;width:100%;background:linear-gradient(#5ff28a,#1fbf55);transition:width .15s}
+#hptxt{position:absolute;inset:0;text-align:center;font-size:14px;line-height:20px}
+#slots{display:flex;gap:6px;pointer-events:auto}
+#slots button{background:rgba(0,0,0,.5);color:#fff;font-size:13px;padding:2px 10px;min-height:44px;min-width:64px;border:2px solid transparent;line-height:1.1;max-width:110px}
+#slots button.on{border-color:var(--star);background:rgba(31,94,255,.75)}
+#slots button small{display:block;opacity:.75;font-size:11px}
+#banner{left:0;right:0;top:28%;text-align:center;font-family:"Black Han Sans",sans-serif;font-size:clamp(34px,7vw,68px);text-shadow:0 4px 0 rgba(0,0,0,.5)}
+#banner small{display:block;font:20px Jua,sans-serif}
+#dead{left:0;right:0;top:60%;text-align:center;font-size:20px}
+#flash{inset:0;background:#fff;opacity:0}
+#hurt{inset:0;box-shadow:inset 0 0 120px rgba(255,0,0,.8);opacity:0;transition:opacity .25s}
+#shieldfx{inset:0;box-shadow:inset 0 0 80px rgba(80,170,255,.9);display:none}
+#dmg{inset:0;overflow:hidden}
+#dmg div{position:absolute;font-family:"Black Han Sans",sans-serif;font-size:20px;color:#fff;transform:translate(-50%,-50%)}
+#lockhint{left:50%;bottom:96px;max-width:min(720px,90vw);text-align:center;font-size:14px!important;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:12px;font-size:16px}
+/* touch */
+#touch{position:absolute;inset:0;pointer-events:none}
+#joy{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.4);display:none}
+#joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+.tbtn{position:absolute;pointer-events:auto;border-radius:50%;background:rgba(0,0,0,.4);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:15px;display:grid;place-items:center;padding:0}
+.tbtn.on{background:rgba(31,94,255,.8)}
+#bFire{right:28px;bottom:110px;width:86px;height:86px;font-size:18px;background:rgba(239,68,68,.6)}
+#bAim{right:128px;bottom:150px;width:62px;height:62px}
+#bJump{right:120px;bottom:60px;width:62px;height:62px}
+#bSlide{right:196px;bottom:96px;width:62px;height:62px}
+#bFire2{left:24px;top:190px;width:58px;height:58px;background:rgba(239,68,68,.45);font-size:13px}
+#overlay{position:fixed;inset:0;background:rgba(8,20,60,.72);display:grid;place-items:center;z-index:20;padding:16px}
+#overlay .card{max-width:440px;width:100%;text-align:center}
+#overlay h2{margin:0 0 6px;font-size:38px;color:var(--blue)}
+#overlay .lose{color:#e5484d}
+.spin{width:54px;height:54px;border-radius:50%;border:6px solid #dfe8ff;border-top-color:var(--blue);margin:10px auto;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (pointer:coarse){#bottom{width:min(420px,40vw)}}
+@media (max-height:500px){#lobby h1{font-size:24px}#lobby h1 small{display:none}#lobby header{padding-top:6px}#tabs button{min-height:38px}}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#0b2470;color:#fff;padding:10px 18px;border-radius:14px;z-index:30;font-size:17px;box-shadow:0 4px 0 rgba(0,0,0,.3);opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90vw}
+#toast.show{opacity:1}
+</style>
+<div id="game" hidden>
+  <canvas id="c"></canvas>
+  <div id="dmg" class="hud"></div>
+  <div id="scope" class="hud"></div>
+  <div id="flash" class="hud"></div>
+  <div id="hurt" class="hud"></div>
+  <div id="shieldfx" class="hud"></div>
+  <div id="cross" class="hud"></div>
+  <div id="hitm" class="hud"></div>
+  <div id="topbar" class="hud"></div>
+  <canvas id="minimap" class="hud" width="110" height="110"></canvas>
+  <div id="killfeed" class="hud"></div>
+  <div id="banner" class="hud"></div>
+  <div id="dead" class="hud" hidden>쓰러졌어요! 친구들을 응원하며 다음 라운드를 기다려요</div>
+  <div id="lockhint" class="hud" hidden>화면을 클릭하면 조준이 시작돼요 · WASD 이동 · 마우스 왼쪽 발사 · 오른쪽 조준 · Space 점프 · Shift 슬라이드 · 1~4 무기</div>
+  <div id="touch" hidden>
+    <div id="joy"><i></i></div>
+    <button class="tbtn" id="bFire" data-act="fire">발사</button>
+    <button class="tbtn" id="bFire2" data-act="fire">발사</button>
+    <button class="tbtn" id="bAim" data-act="aim">조준</button>
+    <button class="tbtn" id="bJump" data-act="jump">점프</button>
+    <button class="tbtn" id="bSlide" data-act="slide">슬라이드</button>
+  </div>
+  <div id="bottom" class="hud">
+    <div id="hpwrap"><div id="hpbar"></div><div id="hptxt">100</div></div>
+    <div id="slots"></div>
+  </div>
+  <button id="exitBtn">나가기</button>
+</div>
+<div id="overlay" hidden></div>
+<div id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
