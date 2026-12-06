@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#2a1d14;margin:8px;color:#fff;font:12px sans-serif}img,canvas{image-rendering:pixelated}.r{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}</style></head><body>
+<script src="../js/data.js"></script><script src="../js/pixel.js"></script>
+<script>
+const A=window.A, PX=A.PX; const add=(html)=>document.body.insertAdjacentHTML('beforeend',html);
+const im=(u,s)=>`<img src="${u}" width="${s}" height="${s}">`;
+let h='<div class=r>'; A.CATS.forEach(c=>{h+=im(PX.itemURL(c.key,4),48)}); add(h+'</div>');
+h='<div class=r>'; for(let g=0;g<9;g++) h+=im(PX.itemURL('sword',g),48)+im(PX.itemURL('shield',g),48); add(h+'</div>');
+h='<div class=r>'; A.MATS.slice(0,40).forEach(m=>h+=im(PX.matURL(m),36)); add(h+'</div>');
+h='<div class=r>'; const looks=[{g:'m'},{g:'f'},{g:'m',armor:5,helm:6,cape:8,boots:3,shield:4,weapon:{cat:'sword',grade:8}},{g:'f',armor:7,cape:4,weapon:{cat:'staff',grade:6},gloves:3},{g:'m',hat:{kind:'wizard',color:'#6a3ad0'},cloth:'#6a3ad0'},{g:'f',hat:{kind:'cap',color:'#c0392b'},cloth:'#e0a040'}];
+looks.forEach(l=>{for(let f=0;f<3;f++){const c=PX.charCanvas(l,f);h+=`<img src="${c.toDataURL()}" width="64" height="96">`}}); add(h+'</div>');
+h='<div class=r>'; A.MAPS.forEach(m=>m.mons.forEach(([n,s,c])=>h+=`<img src="${PX.monCanvas(s,c).toDataURL()}" width="64" height="68">`)); A.BOSSES.forEach(b=>h+=`<img src="${PX.bossURL(b)}" width="96" height="108">`); add(h+'</div>');
+h='<div class=r>'; Object.values(PX.BIOME).forEach(b=>b.deco.forEach(d=>h+=`<img src="${PX.decoCanvas(d).toDataURL()}" width="64" height="72" style="background:${b.g[0]}">`)); add(h+'</div>');
+h='<div class=r>'; h+=`<img src="${PX.nodeCanvas('m','#8f8b86','#ffd23f',true).toDataURL()}" width=64><img src="${PX.nodeCanvas('g','','#ff5a7a',true).toDataURL()}" width=64>`; ['explore','alch','bag','town','online','book'].forEach(k=>h+=im(PX.navURL(k,'#ffd23f'),48)); add(h+'</div>');
+</script></body></html>

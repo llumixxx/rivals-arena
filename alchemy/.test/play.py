@@ -1,102 +1,65 @@
-# 처음부터 끝까지 플레이 테스트 (file:// 로 열기, 세로 모바일)
-import asyncio, json, sys
+# 혼자 처음부터 끝까지: 채집·전투·연성·장착·강화·마법부여·상점·레이드·연습결투·도감·저장
+import asyncio, random
 from playwright.async_api import async_playwright
-ARGS=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--allow-file-access-from-files']
-URL='file:///home/claude/alchemy/index.html'
-SHOT='/home/claude/alchemy/.test/'
+URL='file:///home/claude/alchemy2/index.html'; SHOT='/home/claude/alchemy2/.test/'
+INIT="window.NET_CFG={host:'127.0.0.1',port:9000,path:'/',secure:false};window.NET_PREFIX='solo%d-';"%random.randint(1,9999)
 async def main():
   async with async_playwright() as p:
-    b = await p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS)
-    ctx = await b.new_context(viewport={'width':390,'height':844}, has_touch=True, is_mobile=True, device_scale_factor=2)
-    pg = await ctx.new_page()
-    errs=[]
-    pg.on('console', lambda m: errs.append(m.text) if m.type=='error' and 'fonts.g' not in m.text and 'ERR_' not in m.text else None)
-    pg.on('pageerror', lambda e: errs.append('PAGEERR: '+str(e)))
-    await pg.goto(URL); await pg.wait_for_timeout(800)
-    await pg.screenshot(path=SHOT+'01_start.png')
-    await pg.tap('[data-g="f"]'); await pg.fill('#nameIn','하랑'); await pg.tap('#startBtn'); await pg.wait_for_timeout(500)
-    await pg.screenshot(path=SHOT+'02_welcome.png')
-    await pg.tap('#mbox [data-close]'); await pg.wait_for_timeout(300)
-    # 채집: 노드 위치를 눌러 이동·채집
-    for k in range(8):
-      pos = await pg.evaluate('''(k)=>{const W=window.A.World;const n=W.nodes.filter(n=>n.ready)[0]; if(!n) return null; const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+n.x/360*r.width, r.top+(n.y-10)/440*r.height]}''', k)
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files'])
+    ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
+    await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
+    pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
+    await pg.goto(URL); await pg.wait_for_timeout(500)
+    await pg.tap('[data-g="m"]'); await pg.fill('#nameIn','하랑'); await pg.tap('#startBtn'); await pg.wait_for_timeout(300); await pg.tap('#mbox [data-close]')
+    # 채집 (화면 터치)
+    for k in range(6):
+      pos=await pg.evaluate('''()=>{const W=A.World;const n=W.nodes.filter(n=>n.ready)[0]; if(!n) return null; const r=document.querySelector('#mapOv').getBoundingClientRect(); return [r.left+n.x/W.W*r.width, r.top+(n.y-6)/W.H*r.height]}''')
       if not pos: break
-      await pg.mouse.click(pos[0], pos[1]); await pg.wait_for_timeout(3500)
-    mats = await pg.evaluate('()=>Object.entries(window.A.S.mats).map(([k,v])=>window.A.MAT[k].name+"="+v).join(", ")')
-    print('mats after gather:', mats)
-    await pg.screenshot(path=SHOT+'03_explore.png')
+      await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(3200)
+    print('gathered', await pg.evaluate('()=>Object.entries(A.S.mats).map(([k,v])=>A.MAT[k].name+"="+v).join(", ")'))
+    await pg.screenshot(path=SHOT+'p01_gather.png')
     # 맨손 전투
-    pos = await pg.evaluate('''()=>{const W=window.A.World;const m=W.mons.find(m=>m.alive); const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+m.x/360*r.width, r.top+(m.y-8)/440*r.height]}''')
-    await pg.mouse.click(pos[0], pos[1]); await pg.wait_for_timeout(1500)
-    await pg.screenshot(path=SHOT+'04_fight.png')
-    await pg.wait_for_timeout(9000)
-    print('after fight', await pg.evaluate('()=>({lv:A.S.lv,exp:A.S.exp,gold:A.S.gold,hp:Math.round(A.S.hp),task:A.World.task&&A.World.task.type})'))
-    # 연금술
-    await pg.tap('#nav [data-s="alch"]'); await pg.wait_for_timeout(300)
-    await pg.screenshot(path=SHOT+'05_alch.png')
-    for i in range(4):
-      await pg.tap('#minv [data-id]:not([style])'); await pg.wait_for_timeout(100)
-    await pg.screenshot(path=SHOT+'06_alch_pot.png')
-    await pg.tap('#brew'); await pg.wait_for_timeout(700); await pg.screenshot(path=SHOT+'07_brewing.png'); await pg.wait_for_timeout(1200)
-    await pg.screenshot(path=SHOT+'08_result.png')
-    r = await pg.evaluate('()=>({items:A.S.items.map(i=>A.ITEM[i.id].name+"/"+A.GRADES[A.ITEM[i.id].grade]), fail:!!A.S.mats.x0})'); print('craft', r)
+    pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive); const r=document.querySelector('#mapOv').getBoundingClientRect(); return [r.left+m.x/W.W*r.width, r.top+(m.y-8)/W.H*r.height]}''')
+    await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(1500); await pg.screenshot(path=SHOT+'p02_fight.png'); await pg.wait_for_timeout(8000)
+    print('after fight', await pg.evaluate('()=>({lv:A.S.lv,gold:A.S.gold,hp:Math.round(A.S.hp)})'))
+    # 연성 (화면)
+    await pg.tap('#nav [data-s="alch"]'); await pg.wait_for_timeout(200)
+    for i in range(3): await pg.tap('#minv [data-id]:not([style])'); await pg.wait_for_timeout(80)
+    await pg.screenshot(path=SHOT+'p03_alch.png'); await pg.tap('#brew'); await pg.wait_for_timeout(1700); await pg.screenshot(path=SHOT+'p04_result.png')
     if await pg.is_visible('#eqNow'): await pg.tap('#eqNow')
     else: await pg.tap('#mbox [data-close]')
-    await pg.wait_for_timeout(300)
-    # 많이 연성 (재료 지급해서 여러 등급 확인)
-    res = await pg.evaluate('''()=>{const out={};for(const id of A.MATS.map(m=>m.id)) A.addMat(id,30); for(let k=0;k<300;k++){const ids=A.MAPS[Math.floor(Math.random()*10)].matIds;const N=2+Math.floor(Math.random()*14);const l=[];for(let i=0;i<N;i++)l.push(ids[Math.floor(Math.random()*10)]); if(k%10==0){l.push('b4');l.push('b3')} for(const id of new Set(l)){ if((A.S.mats[id]||0)<l.filter(x=>x==id).length) A.addMat(id,20)} const r=A.craft(l); const g=r.fail?'fail':A.GRADES[r.grade]; out[g]=(out[g]||0)+1;} return out}''')
-    print('300 crafts', res)
-    await pg.tap('#nav [data-s="bag"]'); await pg.wait_for_timeout(400)
-    await pg.screenshot(path=SHOT+'09_bag.png', full_page=False)
-    # 가장 좋은 장비 슬롯별 장착
+    # 대량 연성: SSS 나올 때까지 (레벨 그대로)
+    r=await pg.evaluate('''()=>{for(const m of A.MATS) A.addMat(m.id,500); const c={}; let k=0, sss=null; while(k<6000){k++; const ids=A.MAPS[k%10].matIds; const l=[ids[k%7],ids[(k*3)%10],ids[(k*7)%10]]; const r=A.craft(l); const g=r.fail?'실패':A.GRADES[r.grade]; c[g]=(c[g]||0)+1; if(!r.fail&&r.grade===8&&!sss) sss=k;} return {lv:A.S.lv, c, firstSSS:sss}}''')
+    print('6000 crafts', r)
     await pg.evaluate('''()=>{const best={};A.S.items.forEach(i=>{const s=A.ITEM[i.id].slot; if(!best[s]||A.itemScore(i)>A.itemScore(best[s])) best[s]=i}); for(const s in best) A.equip(best[s].u)}''')
-    await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'10_bag_eq.png')
-    await pg.tap('#blist [data-u]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'11_item.png'); await pg.tap('#iEn'); await pg.wait_for_timeout(300)
-    # 마법부여
-    await pg.evaluate('()=>{A.S.gold+=1e9;A.S.cons.rune=50}')
-    await pg.screenshot(path=SHOT+'12_enchant.png')
-    await pg.tap('[data-slot="0"]'); await pg.wait_for_timeout(1800); await pg.screenshot(path=SHOT+'13_enchant_res.png'); await pg.tap('#mbox [data-close]'); await pg.wait_for_timeout(200)
-    # 상점
-    await pg.tap('#tBack'); await pg.tap('[data-k="shop"]'); await pg.wait_for_timeout(200)
-    await pg.tap('#slist [data-b]'); await pg.tap('#stab [data-t="cons"]'); await pg.tap('#slist [data-c="pot1"][data-n="5"]'); await pg.screenshot(path=SHOT+'14_shop.png')
-    await pg.tap('#stab [data-t="sell"]'); await pg.tap('#slist [data-s][data-n="1"]')
-    # 거래소
-    await pg.tap('#tBack'); await pg.tap('[data-k="trade"]'); await pg.wait_for_timeout(200); await pg.screenshot(path=SHOT+'15_trade.png')
-    await pg.tap('#tbody [data-buy]'); await pg.tap('#ttab [data-t="sell"]'); await pg.tap('#sellPick [data-u]'); await pg.wait_for_timeout(200); await pg.tap('#pOk')
-    print('listings', await pg.evaluate('()=>A.S.listings.length'))
-    await pg.tap('#ttab [data-t="code"]'); await pg.select_option('#gPick', index=1); await pg.tap('#gMake'); await pg.wait_for_timeout(200)
-    code = await pg.input_value('#gOut'); print('gift code len', len(code))
-    await pg.fill('#gIn', code); await pg.tap('#gGet'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'16_gift.png'); await pg.tap('#mbox [data-close]')
-    await pg.fill('#gIn', code); await pg.tap('#gGet'); print('dup toast', await pg.inner_text('#toast'))
-    # 결투
-    await pg.tap('#tBack'); await pg.tap('[data-k="arena"]'); await pg.wait_for_timeout(200)
-    await pg.tap('[data-o="0"]'); await pg.wait_for_timeout(1500); await pg.screenshot(path=SHOT+'17_duel.png'); await pg.wait_for_timeout(30000)
-    print('duel', await pg.inner_text('#bres')); await pg.tap('#mbox [data-close]')
-    await pg.tap('#dMake'); dc = await pg.input_value('#dOut'); await pg.fill('#dIn', dc); await pg.tap('#dGo'); await pg.wait_for_timeout(31000); print('friend duel', await pg.inner_text('#bres')); await pg.tap('#mbox [data-close]')
-    # 레이드
-    await pg.evaluate('()=>{A.S.lv=30;A.invalidate()}')
-    await pg.tap('#tBack'); await pg.tap('[data-k="raid"]'); await pg.wait_for_timeout(200); await pg.screenshot(path=SHOT+'18_raidlist.png')
-    await pg.tap('[data-r="0"]'); await pg.wait_for_timeout(4500); await pg.screenshot(path=SHOT+'19_raid.png')
-    await pg.evaluate('()=>{const b=document.querySelector("#rUlt"); b&&b.click()}'); await pg.wait_for_timeout(2000); await pg.screenshot(path=SHOT+'20_raid2.png')
-    for i in range(14):
-      await pg.wait_for_timeout(5000)
-      if await pg.is_visible('#modal') and not await pg.is_visible('#rb'): break
-    await pg.screenshot(path=SHOT+'21_raidres.png'); print('raid result', (await pg.inner_text('#mbox'))[:200].replace('\n',' '))
-    await pg.tap('#mbox [data-close]')
-    # 도감
-    await pg.tap('#nav [data-s="book"]'); await pg.wait_for_timeout(300); await pg.tap('#bkg [data-g="8"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'22_book.png')
-    # 맵 이동
-    await pg.evaluate('()=>{A.S.lv=999;A.invalidate()}')
+    await pg.tap('#nav [data-s="bag"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'p05_bag.png')
+    n0=await pg.evaluate('()=>A.S.items.length'); await pg.tap('#bulkSell'); await pg.tap('#cfYes'); await pg.wait_for_timeout(300); print('bulk sell', n0, '->', await pg.evaluate('()=>A.S.items.length'))
+    await pg.tap('#blist [data-u]'); await pg.wait_for_timeout(200); await pg.screenshot(path=SHOT+'p06_item.png'); await pg.tap('#iUp'); await pg.wait_for_timeout(300)
+    await pg.evaluate('()=>{A.S.gold+=1e8;A.S.cons.rune=99}')
+    await pg.screenshot(path=SHOT+'p07_smith.png')
+    for i in range(8): await pg.tap('#doUp'); await pg.wait_for_timeout(120)
+    print('enhanced to', await pg.evaluate('()=>A.findItem(+document.querySelector("#pick [style*=outline]").dataset.u).up'))
+    await pg.tap('#tBack'); await pg.tap('[data-k="enchant"]'); await pg.tap('#pick [data-u]'); await pg.tap('[data-slot="0"]'); await pg.wait_for_timeout(1800); await pg.screenshot(path=SHOT+'p08_enchant.png'); await pg.tap('#mbox [data-close]')
+    await pg.tap('#tBack'); await pg.tap('[data-k="shop"]'); await pg.tap('#slist [data-m="5"]'); await pg.tap('#slist [data-b][data-n="10"]'); await pg.screenshot(path=SHOT+'p09_shop.png')
+    await pg.tap('#stab [data-t="cons"]'); await pg.tap('#slist [data-c="pot2"][data-n="5"]')
+    await pg.tap('#tBack'); await pg.tap('[data-k="arena"]'); await pg.tap('[data-o="1"]'); await pg.wait_for_timeout(2000); await pg.screenshot(path=SHOT+'p10_practice.png')
+    for _ in range(80):
+      if await pg.is_visible('#bRes button'): break
+      await pg.wait_for_timeout(500)
+    print('practice', (await pg.inner_text('#bRes')).split('\n')[0]); await pg.tap('#bRes button')
+    await pg.evaluate('()=>{A.S.lv=40;A.invalidate()}')
+    await pg.tap('#tBack'); await pg.tap('[data-k="raid"]'); await pg.wait_for_timeout(200); await pg.screenshot(path=SHOT+'p11_raidlist.png')
+    await pg.tap('[data-r="0"]'); await pg.wait_for_timeout(4200); await pg.screenshot(path=SHOT+'p12_raid.png')
+    for _ in range(30):
+      if await pg.is_visible('#mbox [data-close]'): break
+      await pg.wait_for_timeout(2000)
+    print('raid', (await pg.inner_text('#mbox'))[:90].replace('\n',' ')); await pg.screenshot(path=SHOT+'p13_raidres.png'); await pg.tap('#mbox [data-close]')
+    await pg.tap('#nav [data-s="book"]'); await pg.tap('#bkg [data-g="8"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'p14_book.png')
     await pg.tap('#nav [data-s="explore"]')
-    for i in range(9):
-      await pg.tap('#mapNext'); await pg.wait_for_timeout(250)
-      if i in (2,5,8): await pg.screenshot(path=SHOT+f'23_map{i+1}.png')
-    print('map now', await pg.evaluate('()=>A.World.mi'))
-    # 새로고침 저장 확인
-    before = await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map})')
-    await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_timeout(800)
-    after = await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map})'); print('persist', before, after)
-    await pg.screenshot(path=SHOT+'24_reload.png')
-    print('ERRORS', errs[:15])
-    await b.close()
+    for i in range(10):
+      await pg.tap('#mapNext'); await pg.wait_for_timeout(350)
+      if i in (1,4,5,6,8): await pg.screenshot(path=SHOT+f'p15_map{(i+1)%10}.png')
+    before=await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map,lv:A.S.lv})'); await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_timeout(800)
+    after=await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map,lv:A.S.lv})'); print('persist', before==after, after)
+    print('ERRORS', errs[:12]); await b.close()
 asyncio.run(main())

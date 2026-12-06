@@ -1,26 +1,27 @@
-/* 코어: 저장, 능력치, 연금술 공식, 전투 엔진, 경제, 코드 */
+/* 코어 v2: 저장, 능력치, 연금술(운 등급), 강화, 전투 엔진·시뮬레이션, 코드 */
 (function (A) {
   'use strict';
-  const SAVE_KEY = 'alchemy-world-save-v1';
-  const rand = Math.random;
+  const SAVE_KEY = 'alchemy-world-save-v2';
+  A.rnd = Math.random; // 전투 중 결정적 시뮬레이션 때만 바뀜
+  const rand = () => Math.random();
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 13; h = Math.imul(h, 0x5bd1e995); h ^= h >>> 15; return h >>> 0; }
   function rng(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   const fmt = n => { n = Math.floor(n); if (n >= 1e12) return (n / 1e12).toFixed(1) + '조'; if (n >= 1e8) return (n / 1e8).toFixed(1) + '억'; if (n >= 1e4) return (n / 1e4).toFixed(1) + '만'; return n.toLocaleString('ko-KR'); };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  Object.assign(A, { hash, rng, clamp, fmt, esc, rand });
+  Object.assign(A, { hash, rng, clamp, fmt, esc });
 
   /* ---------- 저장 ---------- */
   A.newSave = (name, gender) => ({
-    v: 1, name, gender, hair: gender === 'f' ? '#6b3a1f' : '#2b2b33', lv: 1, exp: 0, gold: 500,
-    mats: { m0_0: 3, m0_1: 3, m0_2: 3, m0_3: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
-    found: {}, recipes: {}, map: 0, maxMap: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {},
-    listings: [], redeemed: [], uid: 1, hp: null, created: Date.now(), market: null, marketT: 0, codeSeed: Math.floor(rand() * 1e9)
+    v: 2, name, gender, hair: gender === 'f' ? '#7a3f1f' : '#3a2a20', lv: 1, exp: 0, gold: 500,
+    mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
+    found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
+    redeemed: [], uid: 1, hp: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
   });
   A.S = null;
-  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 1 && s.name) A.S = s; } catch (e) { } return A.S; };
+  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) A.S = s; } catch (e) { } return A.S; };
   let saveT = null;
-  A.save = (now) => { if (!A.S) return; const w = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(A.S)); } catch (e) { } }; if (now) w(); else { clearTimeout(saveT); saveT = setTimeout(w, 300); } };
+  A.save = now => { if (!A.S) return; const w = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(A.S)); } catch (e) { } }; if (now) w(); else { clearTimeout(saveT); saveT = setTimeout(w, 300); } };
   A.wipe = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } A.S = null; };
 
   /* ---------- 레벨 ---------- */
@@ -28,170 +29,154 @@
   A.needExp = L => Math.floor(30 + 6 * L + 0.6 * L * L);
   A.gainExp = function (n) {
     const S = A.S; if (S.lv >= A.MAXLV) return 0;
-    n = Math.floor(n * (1 + A.stat().sk.exp / 100)); S.exp += n; let ups = 0;
+    n = Math.max(1, Math.floor(n * (1 + A.stat().sk.exp / 100))); S.exp += n; let ups = 0;
     while (S.lv < A.MAXLV && S.exp >= A.needExp(S.lv)) { S.exp -= A.needExp(S.lv); S.lv++; ups++; }
     if (S.lv >= A.MAXLV) S.exp = 0;
     if (ups) { A.invalidate(); A.emit('levelup', S.lv); }
     return n;
   };
-  A.gainGold = function (n) { n = Math.floor(n * (1 + A.stat().sk.gold / 100)); A.S.gold += n; return n; };
+  A.gainGold = n => { n = Math.floor(n * (1 + A.stat().sk.gold / 100)); A.S.gold += n; return n; };
 
-  /* ---------- 아이템 능력치 ---------- */
-  A.itemPower = inst => (6 + Math.pow(inst.t, 1.8) * 7) * A.GMULT[A.ITEM[inst.id].grade] * inst.r * (1 + (inst.up || 0) * .05);
+  /* ---------- 아이템 ---------- */
+  A.MAXUP = 30;
+  A.itemPower = inst => inst.p * (1 + (inst.up || 0) * .2);
   A.itemStats = function (inst) {
-    const it = A.ITEM[inst.id], c = A.CAT[it.cat], P = A.itemPower(inst);
-    const o = { atk: 0, def: 0, hp: 0, spd: 0 };
+    const it = A.ITEM[inst.id], c = A.CAT[it.cat], P = A.itemPower(inst), o = { atk: 0, def: 0, hp: 0, spd: 0 };
     if (c.kind === 'weapon') { o.atk = P * c.mul; o.spd = c.spd; }
     else if (it.slot === 'shield') { o.def = P * .6; o.hp = P * 1.2; }
     else if (it.slot === 'ring') { o.atk = P * .35; o.hp = P * .6; }
     else if (it.slot === 'amulet') { o.atk = P * .25; o.hp = P * 1.2; }
     else { const m = { helm: .8, armor: 1.3, boots: .7, cape: .8, gloves: .7 }[it.slot] || 1; o.def = P * .35 * m; o.hp = P * 2 * m; }
     if (inst.el && o.atk) o.atk *= 1.05;
-    for (const k in o) o[k] = k === 'spd' ? o[k] : Math.round(o[k]);
+    for (const k in o) if (k !== 'spd') o[k] = Math.round(o[k]);
     return o;
   };
-  A.itemValue = inst => Math.round(A.itemPower(inst) * (A.ITEM[inst.id].grade + 1) * 2.2 + (inst.s ? inst.s.length * 40 : 0));
+  A.itemValue = inst => Math.round(A.itemPower(inst) * (A.ITEM[inst.id].grade + 1) * 1.5 + (inst.s ? inst.s.length * 60 : 0));
   A.itemScore = inst => { const s = A.itemStats(inst); return Math.round(s.atk * 3 + s.def * 2.5 + s.hp * .4); };
   A.findItem = uid => A.S.items.find(i => i.u === uid);
   A.equipped = function () { const o = {}; for (const [slot] of A.EQUIP_SLOTS) { const u = A.S.equip[slot]; if (u) { const it = A.findItem(u); if (it) o[slot] = it; else delete A.S.equip[slot]; } } return o; };
+  A.isEquipped = u => Object.values(A.S.equip).includes(u);
 
-  /* ---------- 캐릭터 능력치 ---------- */
+  /* ---------- 능력치 ---------- */
   let statCache = null;
   A.invalidate = () => { statCache = null; };
   A.stat = function () {
     if (statCache) return statCache;
-    const S = A.S, L = S.lv, eq = A.equipped();
-    const sk = {}; A.SKILLS.forEach(s => sk[s.id] = 0);
-    let atk = 8 + 3 * L, def = 3 + 1.2 * L, hp = 120 + 18 * L, spd = 1;
-    for (const slot in eq) {
-      const inst = eq[slot], st = A.itemStats(inst);
-      atk += st.atk; def += st.def; hp += st.hp; if (slot === 'weapon') spd = st.spd;
-      (inst.s || []).forEach(([id, lv]) => { sk[id] += A.SKILL[id].per * lv; });
-    }
+    const S = A.S, L = S.lv, eq = A.equipped(), sk = {}; A.SKILLS.forEach(s => sk[s.id] = 0);
+    let atk = 10 + 2 * L, def = 4 + L, hp = 150 + 12 * L, spd = 1;
+    for (const slot in eq) { const inst = eq[slot], st = A.itemStats(inst); atk += st.atk; def += st.def; hp += st.hp; if (slot === 'weapon') spd = st.spd; (inst.s || []).forEach(([id, lv]) => sk[id] += A.SKILL[id].per * lv); }
     atk *= 1 + sk.power / 100; def *= 1 + sk.guard / 100; hp *= 1 + sk.vital / 100; spd *= 1 + sk.haste / 100;
     const o = { atk: Math.round(atk), def: Math.round(def), hp: Math.round(hp), spd: +spd.toFixed(2), sk };
     o.power = Math.round(o.atk * o.spd * 3 + o.def * 2.5 + o.hp * .4 + (sk.crit + sk.double + sk.pierce) * o.atk * .05);
     return statCache = o;
   };
+  // 겉모습(도트 캐릭터)
+  A.lookOf = function (S, eq) {
+    const g = s => eq[s] ? A.ITEM[eq[s].id].grade : -1;
+    const w = eq.weapon ? A.ITEM[eq.weapon.id] : null;
+    return { g: S.gender, hair: S.hair, armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { cat: w.cat, grade: w.grade } : null };
+  };
+  A.myLook = () => A.lookOf(A.S, A.equipped());
+  A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating }; };
 
-  /* ---------- 연금술 ---------- */
-  // 같은 재료 조합은 늘 같은 결과(발견하는 재미). 연성 순간에만 대성공·수치 흔들림.
-  A.GTH = [1.9, 2.9, 3.9, 4.9, 6.0, 7.2, 8.5, 10.2];
+  /* ---------- 연금술: 등급은 오직 운 ---------- */
   A.recipeKey = list => { const c = {}; list.forEach(id => c[id] = (c[id] || 0) + 1); return Object.keys(c).sort().map(k => k + '*' + c[k]).join('|'); };
-  A.predict = function (list) {
-    const key = A.recipeKey(list), h = hash(key), R = rng(h);
-    const N = list.length;
-    if (list.includes('x0') && list.every(id => id === 'x0')) return { key, fail: true, h };
-    if (h % 100 < 7) return { key, fail: true, h };
-    const tags = {}, els = {}; let tierSum = 0, rare = 0, boss = 0;
-    list.forEach(id => { const m = A.MAT[id]; tags[m.tag] = (tags[m.tag] || 0) + 1; if (m.el) els[m.el] = (els[m.el] || 0) + 1; tierSum += m.boss ? 12 : m.tier; if (m.rare) rare++; if (m.boss) boss++; });
-    // 종류
+  A.rollGrade = function (luckPct = 0) {
+    const w = A.GCHANCE.map((v, g) => g >= 4 ? v * (1 + luckPct / 100) : v), tot = w.reduce((a, b) => a + b, 0);
+    let r = rand() * tot; for (let g = 0; g < 9; g++) { r -= w[g]; if (r < 0) return g; } return 0;
+  };
+  A.pickCat = function (list) {
+    const tags = {}, N = list.length; list.forEach(id => { const m = A.MAT[id]; tags[m.tag] = (tags[m.tag] || 0) + 1; });
     let best = null, bs = -1e9;
-    for (const c of A.CATS) { const af = A.AFF[c.key]; let s = 0; for (const t in tags) s += (tags[t] / N) * (af[t] || 0); s += R() * 2.4; if (c.kind === 'armor') s += 0.25; if (s > bs) { bs = s; best = c; } }
-    // 등급
-    const avgT = tierSum / N, luck = R() * 2;
-    let score = avgT * .55 + Math.log2(N) * .55 + (rare / N) * 1.5 + Math.min(1.8, boss * .9) + luck;
-    const TH = A.GTH;
-    let grade = 0; TH.forEach((t, i) => { if (score >= t) grade = i + 1; });
-    const variant = Math.floor(R() * 8);
-    let el = ''; let em = 0; for (const e in els) if (els[e] > em) { em = els[e]; el = e; }
-    return { key, h, cat: best.key, grade, score, variant, t: +avgT.toFixed(2), el, N };
+    for (const c of A.CATS) { const af = A.AFF[c.key]; let s = 0; for (const t in tags) s += (tags[t] / N) * (af[t] || 0); s += rand() * 2.4; if (c.kind === 'armor') s += .25; if (s > bs) { bs = s; best = c; } }
+    return best.key;
   };
-  A.itemFor = (cat, grade, variant) => { const arr = A.BYCAT[cat][grade]; return arr[variant % arr.length]; };
   A.craft = function (list) {
-    const S = A.S, st = A.stat();
-    const p = A.predict(list);
-    list.forEach(id => { S.mats[id]--; if (S.mats[id] <= 0) delete S.mats[id]; });
+    const S = A.S, st = A.stat(), key = A.recipeKey(list);
+    for (const id of list) { S.mats[id]--; if (S.mats[id] <= 0) delete S.mats[id]; }
     S.crafts++;
-    if (p.fail) {
-      S.mats.x0 = (S.mats.x0 || 0) + 1; S.recipes[p.key] = { fail: true, n: (S.recipes[p.key] || {}).n + 1 || 1 };
-      const exp = A.gainExp(5 + list.length * 2);
-      A.save(); return { fail: true, exp };
-    }
-    let grade = p.grade, great = false;
-    const bonus = st.sk.alch; // 연금 숙련
-    if (bonus > 0 && grade < 8) { const extra = (p.score + bonus) ; const TH = A.GTH; let g2 = 0; TH.forEach((t, i) => { if (extra >= t) g2 = i + 1; }); grade = Math.max(grade, g2); }
-    if (grade < 8 && rand() < .05) { grade++; great = true; }
-    const id = A.itemFor(p.cat, grade, p.variant);
-    const isNew = !S.found[id];
-    S.found[id] = (S.found[id] || 0) + 1;
-    S.recipes[p.key] = { id: A.itemFor(p.cat, p.grade, p.variant), n: ((S.recipes[p.key] || {}).n || 0) + 1 };
-    const inst = { u: S.uid++, id, t: p.t, r: +(0.9 + rand() * .2).toFixed(3), el: p.el, s: [], up: 0 };
+    const rec = S.recipes[key] || (S.recipes[key] = { n: 0, best: null, fail: 0 }); rec.n++;
+    if (rand() < .05) { A.addMat('x0', 1); rec.fail++; const exp = A.gainExp(5 + list.length * 2); A.save(); return { fail: true, exp }; }
+    const grade = A.rollGrade(st.sk.alch), cat = A.pickCat(list);
+    const id = A.BYCAT[cat][grade][Math.floor(rand() * A.BYCAT[cat][grade].length)];
+    const boss = Math.min(2, list.filter(x => A.MAT[x].boss).length);
+    let el = '', em = 0; const els = {}; list.forEach(x => { const e = A.MAT[x].el; if (e) els[e] = (els[e] || 0) + 1; }); for (const e in els) if (els[e] > em) { em = els[e]; el = e; }
+    const p = +(30 * A.GMULT[grade] * (.9 + rand() * .2) * (1 + (list.length - 2) * .03) * (1 + .25 * boss)).toFixed(1);
+    const inst = { u: S.uid++, id, p, up: 0, el, s: [], boss, by: S.name };
     S.items.push(inst);
-    const exp = A.gainExp((grade + 1) * (grade + 1) * 6 + list.length * p.t * 2 + A.needExp(A.S.lv) * .02 * (grade + 1));
+    const isNew = !S.found[id]; S.found[id] = (S.found[id] || 0) + 1;
+    if (!rec.best || A.ITEM[rec.best].grade < grade) rec.best = id;
+    if (grade > S.best) S.best = grade;
+    const exp = A.gainExp((grade + 1) * (grade + 1) * 6 + list.length * 3 + A.needExp(S.lv) * .012);
     A.save();
-    return { inst, isNew, great, exp, grade };
-  };
-  A.addItemRandom = function (grade, tier, catKey) { // 보상/시장용
-    const c = catKey ? A.CAT[catKey] : A.CATS[Math.floor(rand() * A.CATS.length)];
-    const id = A.itemFor(c.key, grade, Math.floor(rand() * 8));
-    return { u: 0, id, t: tier, r: +(0.9 + rand() * .2).toFixed(3), el: '', s: [], up: 0 };
+    if (grade >= 6) A.emit('bigcraft', inst);
+    return { inst, isNew, exp, grade };
   };
 
-  /* ---------- 재료 ---------- */
-  A.addMat = (id, n) => { A.S.mats[id] = (A.S.mats[id] || 0) + n; };
-  A.matPrice = m => m.boss ? 50000 * (m.tier - 2) : m.junk ? 2 : Math.round((4 * Math.pow(m.tier, 2.3) + 4) * (m.rare ? 4 : 1));
-  A.shopMats = () => { const out = []; A.MAPS.forEach((m, i) => { if (i <= A.S.maxMap) m.matIds.slice(0, 7).forEach(id => out.push(id)); }); return out; };
+  /* ---------- 강화 (+1 ~ +30) ---------- */
+  A.enhanceInfo = function (inst) {
+    const up = inst.up || 0, g = A.ITEM[inst.id].grade;
+    return { gold: Math.round(40 * (up + 1) * (up + 1) * (1 + g * .5)), mats: up + 2, rate: Math.max(.25, .95 - up * .025), max: up >= A.MAXUP };
+  };
+  A.matsForEnhance = function (n) { // 가장 많이 가진 흔한 재료부터
+    const ids = Object.keys(A.S.mats).filter(id => A.MAT[id] && !A.MAT[id].boss && !A.MAT[id].junk && A.S.mats[id] > 0).sort((a, b) => A.S.mats[b] - A.S.mats[a]);
+    const out = []; for (const id of ids) { for (let i = 0; i < A.S.mats[id] && out.length < n; i++) out.push(id); if (out.length >= n) break; }
+    return out.length >= n ? out : null;
+  };
+  A.enhance = function (inst) {
+    const S = A.S, info = A.enhanceInfo(inst); if (info.max) return { err: '최대 강화예요' };
+    if (S.gold < info.gold) return { err: '골드가 부족해요' };
+    const mats = A.matsForEnhance(info.mats); if (!mats) return { err: `재료가 ${info.mats}개 필요해요` };
+    S.gold -= info.gold; mats.forEach(id => { S.mats[id]--; if (!S.mats[id]) delete S.mats[id]; });
+    const ok = rand() < info.rate; if (ok) inst.up = (inst.up || 0) + 1;
+    A.invalidate(); A.save(); return { ok, mats };
+  };
 
   /* ---------- 스킬 부여 ---------- */
   A.enchantCost = inst => { const g = A.ITEM[inst.id].grade; return { gold: 120 * (g + 1) * (g + 1), rune: 1 + Math.floor(g / 3) }; };
   A.rollSkill = function (inst, slot) {
-    const g = A.ITEM[inst.id].grade;
-    const pool = A.SKILLS.filter(s => !(inst.s || []).some((x, i) => x[0] === s.id && i !== slot));
-    const s = pool[Math.floor(rand() * pool.length)];
-    const w = [40, 28, 18, 10, 4].map((v, i) => v * (1 + g * .12 * i));
-    let r = rand() * w.reduce((a, b) => a + b, 0), lv = 1; for (let i = 0; i < 5; i++) { r -= w[i]; if (r < 0) { lv = i + 1; break; } }
-    inst.s = inst.s || []; inst.s[slot] = [s.id, lv]; A.invalidate();
-    return [s.id, lv];
+    const g = A.ITEM[inst.id].grade, pool = A.SKILLS.filter(s => !(inst.s || []).some((x, i) => x[0] === s.id && i !== slot)), s = pool[Math.floor(rand() * pool.length)];
+    const w = [40, 28, 18, 10, 4].map((v, i) => v * (1 + g * .12 * i)); let r = rand() * w.reduce((a, b) => a + b, 0), lv = 1; for (let i = 0; i < 5; i++) { r -= w[i]; if (r < 0) { lv = i + 1; break; } }
+    inst.s = inst.s || []; inst.s[slot] = [s.id, lv]; A.invalidate(); return [s.id, lv];
   };
   A.skillText = ([id, lv]) => { const s = A.SKILL[id]; return s.name + ' Lv' + lv + ' — ' + s.desc.replace('{v}', +(s.per * lv).toFixed(2)); };
 
-  /* ---------- 몬스터 ---------- */
-  A.TYPG = [1, 3, 3, 4, 4, 5, 5, 6, 6, 7]; // 맵별 보통 등급
-  A.mapForLv = L => { let mi = 0; A.MAPS.forEach((m, i) => { if (L >= m.lv) mi = i; }); return mi; };
-  // 레벨 L에 알맞은 장비를 낀 표준 캐릭터 — 몬스터·보스 세기의 기준
-  A.refPlayer = function (L) {
-    const mi = A.mapForLv(L), t = mi + 1.3, P = (6 + Math.pow(t, 1.8) * 7) * A.GMULT[A.TYPG[mi]] * clamp(L / 10, .3, 1);
-    return { atk: 8 + 3 * L + P * 1.6, def: 3 + 1.2 * L + P * 1.3, hp: 120 + 18 * L + P * 6 };
-  };
-  A.monStats = function (m) {
-    const r = A.refPlayer(m);
-    return { hp: Math.round(r.atk * 4.2), atk: Math.round(r.hp / 14 + r.def * .6), def: Math.round(r.atk * .12), spd: .8 };
-  };
-  A.monExp = m => Math.ceil(A.needExp(m) / 16);
-  A.monGold = m => Math.round(3 + m * 2 + Math.pow(m, 1.4) * .3);
-  A.bossStats = function (b) {
-    const r = A.refPlayer(b.lv), m = A.monStats(b.lv);
-    const def = m.def * 1.5, refDps = Math.max(r.atk * .15, r.atk - def * .6);
-    return { hp: Math.round(refDps * 5 * 38), atk: Math.round(r.hp / 22 + r.def * .6), def: Math.round(def), spd: .5 };
-  };
+  /* ---------- 재료·가격 ---------- */
+  A.addMat = (id, n) => { A.S.mats[id] = (A.S.mats[id] || 0) + n; };
+  A.matPrice = m => m.boss ? 20000 : m.junk ? 2 : m.rare ? 60 : 15;
+
+  /* ---------- 몬스터: 맵 상관없이 내 레벨에 맞춤 ---------- */
+  A.refPlayer = function (L) { const P = 30 * A.GMULT[2] * 1.15 * (1 + .2 * Math.min(A.MAXUP, L / 30)) * clamp((L - 1) / 12, 0, 1); return { atk: 10 + 2 * L + P * 1.6, def: 4 + L + P * 1.3, hp: 150 + 12 * L + P * 6 }; };
+  A.monStats = function (m) { const r = A.refPlayer(m); return { hp: Math.round(r.atk * 4), atk: Math.round(r.hp / 15 + r.def * .6), def: Math.round(r.atk * .1), spd: .8 }; };
+  A.monExp = m => Math.ceil(A.needExp(m) / 15);
+  A.monGold = m => Math.round(5 + m * 2 + Math.pow(m, 1.4) * .3);
+  A.bossStats = function (b) { const r = A.refPlayer(b.lv), m = A.monStats(b.lv), def = m.def * 1.5, dps = Math.max(r.atk * .15, r.atk - def * .6); return { hp: Math.round(dps * 5 * 38), atk: Math.round(r.hp / 22 + r.def * .6), def: Math.round(def), spd: .5 }; };
 
   /* ---------- 전투 엔진 ---------- */
   const SK0 = () => { const o = {}; A.SKILLS.forEach(s => o[s.id] = 0); return o; };
   A.fighter = function (o) {
-    const f = Object.assign({ name: '?', atk: 10, def: 0, hp: 100, spd: 1, sk: SK0(), boss: false }, o);
-    f.maxHp = f.maxHp || f.hp; f.hp = o.curHp != null ? o.curHp : f.maxHp; f.cd = .3 + rand() * .3; f.dots = []; f.frozen = 0; f.shield = f.maxHp * (f.sk.shield || 0) / 100;
-    return f;
+    const f = Object.assign({ name: '?', atk: 10, def: 0, hp: 100, spd: 1, boss: false }, o);
+    f.sk = Object.assign(SK0(), o.sk || {}); f.maxHp = o.maxHp || o.hp; f.hp = o.curHp != null ? o.curHp : f.maxHp;
+    f.cd = .3 + A.rnd() * .3; f.dots = []; f.frozen = 0; f.shield = f.maxHp * (f.sk.shield || 0) / 100; return f;
   };
-  A.playerFighter = function () { const s = A.stat(); return A.fighter({ name: A.S.name, atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.assign({}, s.sk), curHp: A.S.hp != null ? Math.min(A.S.hp, s.hp) : s.hp, me: true }); };
-  function deal(b, dmg) { if (b.shield > 0) { const ab = Math.min(b.shield, dmg); b.shield -= ab; dmg -= ab; } b.hp -= dmg; return dmg; }
+  A.playerFighter = function () { const s = A.stat(); return A.fighter({ name: A.S.name, atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: s.sk, curHp: A.S.hp != null ? Math.min(A.S.hp, s.hp) : s.hp, me: true }); };
+  function deal(b, d) { if (b.shield > 0) { const ab = Math.min(b.shield, d); b.shield -= ab; d -= ab; } b.hp -= d; return d; }
   A.attack = function (a, b, ev, noChain) {
-    if (b.sk.dodge && rand() < Math.min(.6, b.sk.dodge / 100)) { ev && ev(b, 'miss', 0); return 0; }
-    let atk = a.atk * (a.hp / a.maxHp < .4 ? 1 + a.sk.berserk / 100 : 1) * (a.buff || 1);
-    let dmg = atk * (.9 + rand() * .2);
-    if (b.boss) dmg *= 1 + a.sk.giant / 100;
-    const df = b.def * (1 - Math.min(.8, a.sk.pierce / 100));
-    dmg = Math.max(dmg * .15, dmg - df * .6);
+    const R = A.rnd;
+    if (b.sk.dodge && R() < Math.min(.6, b.sk.dodge / 100)) { ev && ev(a, b, 'miss', 0); return 0; }
+    const atk = a.atk * (a.hp / a.maxHp < .4 ? 1 + a.sk.berserk / 100 : 1) * (a.buff || 1);
+    let dmg = atk * (.9 + R() * .2); if (b.boss) dmg *= 1 + a.sk.giant / 100;
+    const df = b.def * (1 - Math.min(.8, a.sk.pierce / 100)); dmg = Math.max(dmg * .15, dmg - df * .6);
     if (b.hp / b.maxHp < .3) dmg *= 1 + a.sk.exec / 100;
-    const crit = rand() < (5 + a.sk.crit) / 100; if (crit) dmg *= 1.6 + a.sk.critd / 100;
-    dmg = deal(b, dmg); ev && ev(b, crit ? 'crit' : 'hit', dmg);
-    if (a.sk.thunder && rand() < a.sk.thunder / 100) { const t = deal(b, atk * .8); ev && ev(b, 'thunder', t); }
+    const crit = R() < (5 + a.sk.crit) / 100; if (crit) dmg *= 1.6 + a.sk.critd / 100;
+    dmg = deal(b, dmg); ev && ev(a, b, crit ? 'crit' : 'hit', dmg);
+    if (a.sk.thunder && R() < a.sk.thunder / 100) { const t = deal(b, atk * .8); ev && ev(a, b, 'thunder', t); }
     if (a.sk.leech) a.hp = Math.min(a.maxHp, a.hp + dmg * a.sk.leech / 100);
-    if (a.sk.burn) b.dots.push({ dps: atk * a.sk.burn / 100 / 3, t: 3, k: 'burn' });
-    if (a.sk.poison) b.dots.push({ dps: atk * a.sk.poison / 100 / 5, t: 5, k: 'poison' });
-    if (a.sk.freeze && rand() < a.sk.freeze / 100 / (b.boss ? 3 : 1)) { b.frozen = 1; ev && ev(b, 'freeze', 0); }
-    if (b.sk.reflect) { deal(a, dmg * b.sk.reflect / 100); }
-    if (!noChain && a.sk.double && rand() < a.sk.double / 100) A.attack(a, b, ev, true);
+    if (a.sk.burn) b.dots.push({ dps: atk * a.sk.burn / 300, t: 3 });
+    if (a.sk.poison) b.dots.push({ dps: atk * a.sk.poison / 500, t: 5 });
+    if (a.sk.freeze && R() < a.sk.freeze / 100 / (b.boss ? 3 : 1)) { b.frozen = 1; ev && ev(a, b, 'freeze', 0); }
+    if (b.sk.reflect) deal(a, dmg * b.sk.reflect / 100);
+    if (!noChain && a.sk.double && R() < a.sk.double / 100) A.attack(a, b, ev, true);
     return dmg;
   };
   A.tickFighter = function (f, dt, target, ev) {
@@ -200,31 +185,40 @@
     for (let i = f.dots.length - 1; i >= 0; i--) { const d = f.dots[i]; f.hp -= d.dps * dt; d.t -= dt; if (d.t <= 0) f.dots.splice(i, 1); }
     if (f.dots.length > 30) f.dots.splice(0, f.dots.length - 30);
     if (!target || target.hp <= 0) return;
-    f.cd -= dt;
-    if (f.cd <= 0) { f.cd += 1 / f.spd; if (f.frozen) { f.frozen = 0; return; } A.attack(f, target, ev); }
+    f.cd -= dt; if (f.cd <= 0) { f.cd += 1 / f.spd; if (f.frozen) { f.frozen = 0; return; } A.attack(f, target, ev); }
+  };
+  // 팀 대결 시뮬레이션 (온라인 1:1, 2:2). 한 사람이 계산해서 결과(사건 목록)를 모두에게 보낸다.
+  A.simBattle = function (teams, seed, maxT = 40) {
+    const prev = A.rnd; A.rnd = rng(seed);
+    try {
+      const F = teams.map((t, ti) => t.map((s, i) => Object.assign(A.fighter({ name: s.name, atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: s.sk }), { team: ti, idx: i, key: ti + ':' + i })));
+      const all = F.flat(), ev = []; let t = 0;
+      const log = (a, b, k, d) => ev.push([+t.toFixed(1), a.key, b.key, k, Math.round(d), Math.max(0, Math.round(b.hp))]);
+      const tgt = new Map();
+      while (t < maxT) {
+        t += .1;
+        for (const f of all) {
+          if (f.hp <= 0) continue;
+          let tg = tgt.get(f); const foes = F[1 - f.team].filter(x => x.hp > 0); if (!foes.length) break;
+          if (!tg || tg.hp <= 0) { tg = foes[Math.floor(A.rnd() * foes.length)]; tgt.set(f, tg); }
+          A.tickFighter(f, .1, tg, log);
+        }
+        const alive = F.map(tm => tm.some(x => x.hp > 0));
+        if (!alive[0] || !alive[1]) break;
+      }
+      const pct = F.map(tm => tm.reduce((s, x) => s + Math.max(0, x.hp) / x.maxHp, 0) / tm.length);
+      const winner = pct[0] === pct[1] ? (seed % 2) : pct[0] > pct[1] ? 0 : 1;
+      return { ev, winner, t: +t.toFixed(1), maxHp: all.map(f => [f.key, Math.round(f.maxHp)]) };
+    } finally { A.rnd = prev; }
   };
 
-  /* ---------- 가상 유저 (광장·레이드·결투) ---------- */
-  A.nick = (r = rand) => A.NICK_A[Math.floor(r() * A.NICK_A.length)] + A.NICK_B[Math.floor(r() * A.NICK_B.length)] + (r() < .4 ? Math.floor(r() * 99) : '');
-  A.simUser = function (scale, seed) {
-    const r = seed != null ? rng(seed) : rand;
-    const s = A.stat(), k = scale * (.75 + r() * .5);
-    const sk = SK0(); const n = 1 + Math.floor(r() * 4); for (let i = 0; i < n; i++) { const x = A.SKILLS[Math.floor(r() * 20)]; sk[x.id] += x.per * (1 + Math.floor(r() * 3)); }
-    const lv = clamp(Math.round(A.S.lv * (.85 + r() * .35)), 1, 999);
-    return { name: A.nick(r), gender: r() < .5 ? 'f' : 'm', lv, atk: Math.round(s.atk * k), def: Math.round(s.def * k), hp: Math.round(s.hp * k), spd: +(s.spd * (.85 + r() * .3)).toFixed(2), sk, gear: Math.min(8, Math.max(0, Math.round(r() * 2 + (A.bestGrade() - 1)))) };
-  };
-  A.bestGrade = () => { let g = 0; A.S.items.forEach(i => { g = Math.max(g, A.ITEM[i.id].grade); }); return g; };
-
-  /* ---------- 코드 (유저 간 거래·결투) ---------- */
+  /* ---------- 코드 ---------- */
   const enc = o => { const s = btoa(unescape(encodeURIComponent(JSON.stringify(o)))); return s + '.' + (hash(s + 'alch') % 46656).toString(36); };
-  const dec = str => { str = String(str).trim().replace(/\s+/g, ''); const i = str.lastIndexOf('.'); if (i < 0) return null; const s = str.slice(0, i), c = str.slice(i + 1); if ((hash(s + 'alch') % 46656).toString(36) !== c) return null; try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } };
-  A.makeGiftCode = function (kind, payload) { const id = A.S.codeSeed.toString(36) + '-' + Date.now().toString(36) + '-' + Math.floor(rand() * 1e6).toString(36); return 'GIFT' + enc({ k: kind, p: payload, id, from: A.S.name }); };
-  A.readGiftCode = str => { if (!String(str).trim().startsWith('GIFT')) return null; return dec(String(str).trim().slice(4)); };
-  A.makeDuelCode = function () { const s = A.stat(), eq = A.equipped(); return 'DUEL' + enc({ n: A.S.name, g: A.S.gender, lv: A.S.lv, atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), eq: Object.values(eq).map(i => i.id) }); };
-  A.readDuelCode = str => { if (!String(str).trim().startsWith('DUEL')) return null; return dec(String(str).trim().slice(4)); };
+  const dec = str => { str = String(str).trim().replace(/\s+/g, ''); const i = str.lastIndexOf('.'); if (i < 0) return null; const s = str.slice(0, i); if ((hash(s + 'alch') % 46656).toString(36) !== str.slice(i + 1)) return null; try { return JSON.parse(decodeURIComponent(escape(atob(s)))); } catch (e) { return null; } };
   A.exportSave = () => 'SAVE' + enc(A.S);
-  A.importSave = str => { if (!String(str).trim().startsWith('SAVE')) return false; const o = dec(String(str).trim().slice(4)); if (!o || o.v !== 1 || !o.name) return false; A.S = o; A.invalidate(); A.save(true); return true; };
+  A.importSave = str => { str = String(str).trim(); if (!str.startsWith('SAVE')) return false; const o = dec(str.slice(4)); if (!o || o.v !== 2 || !o.name) return false; A.S = o; A.invalidate(); A.save(true); return true; };
+  A.nick = (r = rand) => A.NICK_A[Math.floor(r() * A.NICK_A.length)] + A.NICK_B[Math.floor(r() * A.NICK_B.length)] + (r() < .4 ? Math.floor(r() * 99) : '');
 
   /* ---------- 이벤트 ---------- */
-  const L = {}; A.on = (n, f) => (L[n] = L[n] || []).push(f); A.emit = (n, ...a) => (L[n] || []).forEach(f => f(...a));
+  const L = {}; A.on = (n, f) => (L[n] = L[n] || []).push(f); A.emit = (n, ...a) => (L[n] || []).forEach(f => { try { f(...a); } catch (e) { console.error(e); } });
 })(window.A);
