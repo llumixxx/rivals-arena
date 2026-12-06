@@ -1211,6 +1211,18 @@ function renderCase() {
   });
 }
 
+
+// 모바일 가로 모드: 전체화면 + 가로 고정 (안드로이드), 아이폰은 돌리라는 안내
+function goLandscape() {
+  try {
+    const el = document.documentElement, fs = el.requestFullscreen || el.webkitRequestFullscreen;
+    const lock = () => { try { const o = screen.orientation; if (o && o.lock) o.lock('landscape').catch(() => { }); } catch (e) { } };
+    if (fs && !document.fullscreenElement) { const r = fs.call(el); if (r && r.then) r.then(lock, lock); else lock(); } else lock();
+  } catch (e) { }
+}
+$('#rotBtn').addEventListener('click', () => { audioInit(); goLandscape(); });
+document.addEventListener('click', e => { if (isTouch && e.target.closest('#goBtn,#ovAgain')) goLandscape(); }, true);
+
 persist(); showTab('play');
 
 // 테스트용 핸들

@@ -87,7 +87,7 @@
     list.forEach(id => { const m = A.MAT[id]; tags[m.tag] = (tags[m.tag] || 0) + 1; if (m.el) els[m.el] = (els[m.el] || 0) + 1; tierSum += m.boss ? 12 : m.tier; if (m.rare) rare++; if (m.boss) boss++; });
     // 종류
     let best = null, bs = -1e9;
-    for (const c of A.CATS) { const af = A.AFF[c.key]; let s = 0; for (const t in tags) s += (tags[t] / N) * (af[t] || 0); s += R() * 1.1; if (c.kind === 'weapon') s += .15; if (s > bs) { bs = s; best = c; } }
+    for (const c of A.CATS) { const af = A.AFF[c.key]; let s = 0; for (const t in tags) s += (tags[t] / N) * (af[t] || 0); s += R() * 2.4; if (c.kind === 'armor') s += 0.25; if (s > bs) { bs = s; best = c; } }
     // 등급
     const avgT = tierSum / N, luck = R() * 2;
     let score = avgT * .55 + Math.log2(N) * .55 + (rare / N) * 1.5 + Math.min(1.8, boss * .9) + luck;

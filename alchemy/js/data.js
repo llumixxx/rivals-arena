@@ -109,13 +109,13 @@ window.A = window.A || {};
   // 재료 성질 → 만들어지는 종류 친화도
   const AFF = {
     sword: { metal: 3, gem: 1, essence: .5 }, greatsword: { metal: 3, stone: 1.5, bone: .6 }, dagger: { metal: 2, bone: 1.5, liquid: 1 },
-    spear: { wood: 2, metal: 2, bone: 1 }, axe: { metal: 2, wood: 2, stone: 1 }, hammer: { stone: 3, metal: 2 },
+    spear: { wood: 2, metal: 2, bone: 1 }, axe: { metal: 2, wood: 2, stone: 1 }, hammer: { stone: 2.4, metal: 1.6 },
     bow: { wood: 3, feather: 2, cloth: 1 }, crossbow: { wood: 2, metal: 1.5, feather: 1 }, staff: { wood: 2, gem: 2, essence: 1.5 },
     tome: { cloth: 2, essence: 2, herb: 1.2, liquid: 1 }, scythe: { bone: 2.5, metal: 1.5, essence: 1 }, whip: { leather: 3, scale: 1 },
     gauntlet: { metal: 1.5, leather: 1.5, scale: 1.5 }, gun: { metal: 2.5, liquid: 1, stone: 1 },
     helm: { metal: 2, bone: 1, scale: .6 }, armor: { metal: 2, scale: 2, leather: 1, cloth: 1 }, boots: { leather: 3, cloth: 1 },
     cape: { cloth: 3, feather: 1.5 }, shield: { wood: 1.5, metal: 2, scale: 1.5, stone: 1 }, gloves: { leather: 2, cloth: 2 },
-    ring: { gem: 3, metal: 1 }, amulet: { gem: 2.5, essence: 1.5, liquid: .5 }
+    ring: { gem: 2, metal: .8 }, amulet: { gem: 1.7, essence: 1.2, liquid: .5 }
   };
   const EQUIP_SLOTS = [['weapon', '무기'], ['shield', '방패'], ['helm', '투구'], ['armor', '갑옷'], ['gloves', '장갑'], ['boots', '신발'], ['cape', '망토'], ['ring', '반지'], ['amulet', '목걸이']];
 
