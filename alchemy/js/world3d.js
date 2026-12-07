@@ -257,6 +257,39 @@
     root.userData.P = P; return root;
   }
 
+  /* ---------- 캐릭터: 2D 애니풍 그림을 3D 세상에 세운 판(빌보드) ---------- */
+  const PS = 40 / 72; // 그림 1칸 → 3D 크기
+  const lp = (x, y) => [(x - 36) * PS, (91 - y) * PS];
+  function texOf(cv) { const t = new T.CanvasTexture(cv); t.encoding = T.sRGBEncoding; t.anisotropy = 4; return t; }
+  function bill3D(look) {
+    const root = new T.Group(), flip = new T.Group(); root.add(flip);
+    const look0 = Object.assign({}, look, { weapon: null });
+    const texs = [0, 1, 2].map(fr => texOf(A.ART.charHi(look0, fr)));
+    const geo = new T.PlaneGeometry(40, 96 * PS); geo.translate(0, 48 * PS - 5 * PS, 0);
+    const mat = new T.MeshStandardMaterial({ map: texs[0], alphaTest: .45, side: T.DoubleSide, roughness: 1, metalness: 0, emissive: '#ffffff', emissiveMap: texs[0], emissiveIntensity: .32 });
+    const body = new T.Mesh(geo, mat); body.castShadow = true;
+    body.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: texs[0], alphaTest: .45 });
+    flip.add(body);
+    let wp = null, wcat = null;
+    if (look.weapon && look.weapon.id && A.ITEM[look.weapon.id]) {
+      wcat = A.ITEM[look.weapon.id].cat; wp = new T.Group(); const [hx, hy] = lp(50, 63); wp.position.set(hx, hy, .6); flip.add(wp);
+      const wt = texOf(A.ART.itemCanvas(look.weapon.id, 128)), wg = new T.PlaneGeometry(38 * PS, 38 * PS); wg.translate(7 * PS, 11 * PS, 0);
+      const wm = new T.Mesh(wg, new T.MeshStandardMaterial({ map: wt, alphaTest: .4, side: T.DoubleSide, roughness: .6, emissive: '#ffffff', emissiveMap: wt, emissiveIntensity: .35 })); wm.castShadow = true;
+      wm.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: wt, alphaTest: .4 }); wp.add(wm);
+    }
+    root.userData = { flip, body, texs, wp, wcat, fr: 0 };
+    return root;
+  }
+  function animBill(e, s, tm, dt) {
+    const g = e.g, U = g.userData; g.position.set(s.x + (s.hit ? (Math.random() - .5) * 2 : 0), 0, s.y);
+    g.quaternion.copy(camera.quaternion);
+    const dir = s.face != null ? (Math.sin(s.face) >= 0 ? 1 : -1) : (s.dir || 1); U.flip.scale.x += (dir - U.flip.scale.x) * Math.min(1, dt * 18);
+    const fr = s.moving ? [1, 0, 2, 0][Math.floor(tm * 8) % 4] : 0; if (fr !== U.fr) { U.fr = fr; U.body.material.map = U.body.material.emissiveMap = U.texs[fr]; U.body.customDepthMaterial.map = U.texs[fr]; }
+    U.flip.position.set((s.lunge || 0) * 5 * dir, s.moving ? Math.abs(Math.sin(tm * 8)) * 1.2 : 0, 0);
+    U.body.material.emissiveIntensity = s.hit ? .9 : .32;
+    if (U.wp) { const ranged = ['bow', 'crossbow', 'gun', 'staff', 'tome'].includes(U.wcat); U.wp.rotation.z = s.swing > 0 ? (ranged ? -.9 : 1.7 - (1 - s.swing) * 3.2) : .5 + Math.sin(tm * 2) * .03; }
+  }
+
   /* ---------- 몬스터 3D ---------- */
   function eyes(g, x, y, z, r, gap, col = '#ffcf3a') { const m = new T.MeshBasicMaterial({ color: col, toneMapped: false }); for (const s of gap ? [-1, 1] : [0]) { const e = mesh(new T.SphereGeometry(r, 10, 8), m, x, y, z + s * gap / 2, g); e.scale.set(.6, .7, 1); e.castShadow = false; mesh(new T.SphereGeometry(r * .45, 6, 5), new T.MeshBasicMaterial({ color: '#1a0508' }), x + r * .5, y, z + s * gap / 2, g).castShadow = false; } const s = glowSprite(col, r * 7, .5); s.position.set(x + .5, y, z); g.add(s); }
   function mon3D(shape, col, golden) {
@@ -321,8 +354,8 @@
     // 사람들
     const hk = 'hero:' + JSON.stringify(st.hero.look);
     for (const [k, e] of ents) if (k.startsWith('hero:') && k !== hk) { entG.remove(e.g); ents.delete(k); }
-    animChar(ent(hk, () => char3D(st.hero.look)), st.hero, tm, dt);
-    st.others.forEach(p => { const k = 'p:' + p.sid + JSON.stringify(p.look || {}); animChar(ent(k, () => char3D(p.look || { g: 'm' })), p, tm, dt); });
+    animBill(ent(hk, () => bill3D(st.hero.look)), st.hero, tm, dt);
+    st.others.forEach(p => { const k = 'p:' + p.sid + JSON.stringify(p.look || {}); animBill(ent(k, () => bill3D(p.look || { g: 'm' })), p, tm, dt); });
     // 몬스터
     st.mons.forEach(m => {
       if (!m.alive) return; if (!m._id) m._id = Math.random().toString(36).slice(2);

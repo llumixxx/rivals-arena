@@ -13,7 +13,7 @@
 
   /* ---------- 저장 ---------- */
   A.newSave = (name, gender) => ({
-    v: 2, name, gender, hair: gender === 'f' ? '#7a3f1f' : '#3a2a20', lv: 1, exp: 0, gold: 500,
+    v: 2, name, gender, hair: gender === 'f' ? '#7a3f1f' : '#3a2a20', hs: Math.floor(Math.random() * 3), lv: 1, exp: 0, gold: 500,
     mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
     found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
     redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
@@ -86,7 +86,7 @@
     const g = s => eq[s] ? A.ITEM[eq[s].id].grade : -1;
     const w = eq.weapon ? A.ITEM[eq.weapon.id] : null;
     let maxg = -1; for (const k in eq) maxg = Math.max(maxg, A.ITEM[eq[k].id].grade);
-    return { g: S.gender, hair: S.hair, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
+    return { g: S.gender, hair: S.hair, hs: S.hs || 0, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
   };
   A.myLook = () => A.lookOf(A.S, A.equipped());
   A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating, title: A.titleOf(), tg: A.titleGrade() }; };
@@ -126,6 +126,36 @@
     return { inst, isNew, exp, grade };
   };
 
+  /* ---------- 무기 합성: 무기 두 개 → 새 무기 하나 ----------
+     등급: 높은 쪽 등급. 같은 등급끼리면 한 단계 오를 확률이 큼 (FUSE_UP), 다른 등급이면 낮게.
+     능력치: 높은 쪽 × 1.05 + 낮은 쪽 × 0.25 (등급이 오르면 새 등급 기준으로 다시 계산). 강화는 높은 쪽, 스킬은 둘 다 모아 칸 수만큼. */
+  A.FUSE_UP = [.4, .38, .35, .3, .25, .2, .12, .06, 0];
+  A.fuseCost = (a, b) => Math.round(120 * Math.pow(Math.max(A.ITEM[a.id].grade, A.ITEM[b.id].grade) + 1, 2.2));
+  A.fuseChance = (a, b) => { const ga = A.ITEM[a.id].grade, gb = A.ITEM[b.id].grade, g = Math.max(ga, gb); return ga === gb ? A.FUSE_UP[g] : A.FUSE_UP[g] * .3; };
+  A.fuse = function (ua, ub) {
+    const S = A.S, a = A.findItem(ua), b = A.findItem(ub);
+    if (!a || !b || ua === ub) return { err: '무기 두 개를 골라요' };
+    if (A.ITEM[a.id].slot !== 'weapon' || A.ITEM[b.id].slot !== 'weapon') return { err: '무기끼리만 합성할 수 있어요' };
+    const cost = A.fuseCost(a, b); if (S.gold < cost) return { err: '골드가 부족해요' };
+    S.gold -= cost;
+    const [hi, lo] = A.ITEM[a.id].grade > A.ITEM[b.id].grade || (A.ITEM[a.id].grade === A.ITEM[b.id].grade && a.p >= b.p) ? [a, b] : [b, a];
+    let g = A.ITEM[hi.id].grade; const up = rand() < A.fuseChance(a, b); if (up) g = Math.min(8, g + 1);
+    const cat = rand() < .5 ? A.ITEM[hi.id].cat : A.ITEM[lo.id].cat;
+    const pool = A.BYCAT[cat][g], id = pool[Math.floor(rand() * pool.length)];
+    const base = up ? 30 * A.GMULT[g] * (.95 + rand() * .15) : hi.p;
+    const p = +(base * 1.05 + lo.p * .25).toFixed(1);
+    const skm = {}; [...(hi.s || []), ...(lo.s || [])].forEach(([sid, lv]) => { skm[sid] = Math.max(skm[sid] || 0, lv); }); const sk = Object.entries(skm).sort((x, y) => y[1] - x[1]).slice(0, A.SKILL_SLOTS[g]);
+    const inst = { u: S.uid++, id, p, up: Math.max(hi.up || 0, lo.up || 0), el: hi.el || lo.el || '', s: sk, boss: Math.max(hi.boss || 0, lo.boss || 0), by: S.name, fused: (Math.max(hi.fused || 0, lo.fused || 0)) + 1 };
+    const wasEq = S.equip.weapon === ua || S.equip.weapon === ub;
+    S.items = S.items.filter(i => i.u !== ua && i.u !== ub); if (wasEq) S.equip.weapon = null;
+    S.items.push(inst); if (wasEq) S.equip.weapon = inst.u; A.invalidate(); A.autoEquipNew(inst);
+    const isNew = !S.found[id]; S.found[id] = (S.found[id] || 0) + 1; if (g > S.best) S.best = g;
+    S.fuses = (S.fuses || 0) + 1; A.quest('craft');
+    const exp = A.gainExp((g + 1) * (g + 1) * 8);
+    A.save(); A.emit('equipchange');
+    if (up && g >= 6) A.emit('bigcraft', inst);
+    return { inst, up, isNew, exp, grade: g, cost };
+  };
 
   /* ---------- 칭호 ---------- */
   A.gradeTitle = g => g >= 0 ? A.GTITLES[g] : '새내기 연금술사';
@@ -171,7 +201,7 @@
     if (added.length) { fame.sort((a, b) => b.g - a.g || a.t - b.t); if (fame.length > 300) fame.length = 300; try { localStorage.setItem(FAME_KEY, JSON.stringify(fame)); } catch (e) { } }
     return added;
   };
-  A.makeFame = inst => ({ id: A.S.pid + '-' + inst.u + '-' + Date.now().toString(36), name: A.S.name, title: A.titleOf(), g: A.ITEM[inst.id].grade, item: inst.id, t: Date.now() });
+  A.makeFame = inst => ({ id: A.S.pid + '-' + inst.u + '-' + Date.now().toString(36), name: A.S.name, title: A.titleOf(), g: A.ITEM[inst.id].grade, item: inst.id, t: Date.now(), fz: inst.fused ? 1 : 0 });
 
   /* ---------- 강화 (+1 ~ +30) ---------- */
   A.enhanceInfo = function (inst) {

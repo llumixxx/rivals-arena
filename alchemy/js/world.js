@@ -371,8 +371,8 @@
     // 이름·칭호·체력
     const mh = m => ({ bat: 34, ghost: 34, skeleton: 46, robot: 40, golem: 38, tree: 50, dragon: 34, omega: 34 })[m.type[1]] || 26;
     World.mons.forEach(m => { if (!m.alive) return; at(m.x, m.y, mh(m) * (m.golden ? 1.2 : 1.05) + 4); label((m.golden ? '황금 ' : '') + 'Lv' + m.lv + ' ' + m.type[0], 0, 0, m.golden ? '#ffd23f' : m.lv > A.S.lv + 3 ? '#ff9a9a' : '#ffffff', 9); const f = fightMon === m; if (f || m.hp < m.st.hp) bar(0, -16, m.hp / m.st.hp, '#ff4d4d'); });
-    others.forEach(p => { at(p.rx, p.ry, 54); label(p.name, 0, 0, '#9fe8ff', 10); if (p.title) label(p.title, 0, -13, TCOL(p.tg), 8, 'rgba(20,12,24,.4)'); if (p.say && performance.now() - p.sayT < 4000) bubble3(p.say, 0, p.title ? -28 : -15); });
-    at(hero.x, hero.y, 54); label(A.S.name, 0, 0, '#ffe14d', 10); label(A.titleOf(), 0, -13, TCOL(A.titleGrade()), 8, 'rgba(20,12,24,.4)');
+    others.forEach(p => { at(p.rx, p.ry, 66); label(p.name, 0, 0, '#9fe8ff', 10); if (p.title) label(p.title, 0, -13, TCOL(p.tg), 8, 'rgba(20,12,24,.4)'); if (p.say && performance.now() - p.sayT < 4000) bubble3(p.say, 0, p.title ? -28 : -15); });
+    at(hero.x, hero.y, 66); label(A.S.name, 0, 0, '#ffe14d', 10); label(A.titleOf(), 0, -13, TCOL(A.titleGrade()), 8, 'rgba(20,12,24,.4)');
     const st = A.stat(), hp = A.S.hp == null ? st.hp : A.S.hp; if (hp < st.hp) bar(0, 5, hp / st.hp, '#5ff28a');
     if (t && t.type === 'gather') { ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -36, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, -36, 8, -Math.PI / 2, -Math.PI / 2 + t.t / t.dur * Math.PI * 2); ctx.stroke(); }
     World.floats.forEach(f => { if (f.ax == null) { f.ax = f.x; f.ay = f.y + 50; f.y0 = f.y; } at(f.ax, f.ay, 36); ctx.translate(-f.x, -f.y0); ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = `${f.big ? 17 : 12}px 'Gowun Dodum', sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(20,10,20,.85)'; ctx.strokeText(f.s, f.x, f.y); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, f.y); }); ctx.globalAlpha = 1;

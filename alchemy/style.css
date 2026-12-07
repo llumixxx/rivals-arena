@@ -269,3 +269,13 @@ input,select,textarea{background:#14111a;color:var(--ink);border:1px solid #6a56
 .bar{background:#0e0c12!important;border:1px solid #3a3020}
 #view{background:radial-gradient(ellipse at 50% 0,#2a2232,#0e0c12 75%)!important}
 #mapWrap::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px rgba(0,0,0,.55);border-radius:inherit}
+/* 무기 합성 */
+.fuse{display:flex;align-items:center;gap:4px;padding:8px;border-radius:6px;background:radial-gradient(ellipse at 50% 80%,#3a2a40,#0e0c12);border:1px solid #8a6c3a}
+.fuse.boil{animation:fzb .25s infinite}@keyframes fzb{50%{filter:brightness(1.6) hue-rotate(40deg);transform:scale(1.01)}}
+.fslot{position:relative;flex:1;aspect-ratio:3/4;min-height:0;display:grid;place-items:center;border:1px dashed #6a5634;border-radius:6px;background:#14111a;padding:4px;color:var(--ink)}
+.fslot.full{border-style:solid;border-color:#c8a050}
+.fslot .ic{width:78%}
+.fsn{font-size:10px;line-height:1.2;text-align:center}
+.fseq{position:absolute;top:2px;right:2px;font-size:9px;background:#2a6a3a;color:#fff;border-radius:4px;padding:0 4px}
+.fslot.res{border-color:#f2c75a}
+.fplus{color:#f2c75a;font-size:18px;font-family:"Gowun Batang",serif;font-weight:700}
