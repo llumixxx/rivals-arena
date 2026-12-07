@@ -65,7 +65,7 @@ window.A = window.A || {};
   const JUNK = { id: 'x0', name: '연금 찌꺼기', tag: 'stone', el: '', src: 'fail', rare: false, map: -1, color: '#6b6158', junk: true };
   MATS.push(JUNK); MAT.x0 = JUNK;
 
-  /* ---------- 아이템 1296종 ---------- */
+  /* ---------- 아이템 3888종 ---------- */
   const WTYPES = [['검', 'sword', 1, 1], ['대검', 'greatsword', 1.35, .75], ['단검', 'dagger', .75, 1.45], ['창', 'spear', 1.1, .95], ['도끼', 'axe', 1.25, .8], ['망치', 'hammer', 1.4, .7], ['활', 'bow', 1.05, 1], ['석궁', 'crossbow', 1.2, .82], ['지팡이', 'staff', 1.15, .9], ['마도서', 'tome', 1.0, 1.05], ['낫', 'scythe', 1.3, .8], ['채찍', 'whip', .9, 1.2], ['건틀릿', 'gauntlet', .85, 1.35], ['총', 'gun', 1.15, .95]];
   const ATYPES = [['투구', 'helm'], ['갑옷', 'armor'], ['신발', 'boots'], ['망토', 'cape'], ['방패', 'shield'], ['장갑', 'gloves'], ['반지', 'ring'], ['목걸이', 'amulet']];
   const ADJ = [
@@ -79,14 +79,17 @@ window.A = window.A || {};
     ['신화의', '창세의', '종언의', '천지개벽', '무한의', '운명의', '절대자의', '성좌의'],
     ['세계수의', '시공을 가르는', '만물의 근원', '신을 벤', '태초의 빛', '영원불멸', '우주를 삼킨', '세계 최강의']
   ];
+  // 종류마다 이름 3가지 (아이템 3888종 = 무기 14종×9등급×24 + 방어구 8종×9등급×12)
+  const SUBN = { sword: ['검', '장검', '세검'], greatsword: ['대검', '참마도', '클레이모어'], dagger: ['단검', '비수', '쿠크리'], spear: ['창', '장창', '삼지창'], axe: ['도끼', '전투도끼', '양날도끼'], hammer: ['망치', '철퇴', '모닝스타'], bow: ['활', '장궁', '곡궁'], crossbow: ['석궁', '연노', '중석궁'], staff: ['지팡이', '마법봉', '수정 지팡이'], tome: ['마도서', '주문서', '금서'], scythe: ['낫', '대낫', '사신의 낫'], whip: ['채찍', '가시채찍', '사슬채찍'], gauntlet: ['건틀릿', '너클', '철권'], gun: ['새총', '마도총', '투석기'],
+    helm: ['투구', '철모', '왕관'], armor: ['갑옷', '판금갑옷', '비늘갑옷'], boots: ['신발', '장화', '각반'], cape: ['망토', '외투', '날개망토'], shield: ['방패', '원형방패', '대방패'], gloves: ['장갑', '손목보호대', '철장갑'], ring: ['반지', '인장', '고리'], amulet: ['목걸이', '부적', '펜던트'] };
   const ITEMS = [], ITEM = {}, BYCAT = {};
   const CATS = WTYPES.map(w => ({ key: w[1], name: w[0], kind: 'weapon', slot: 'weapon', mul: w[2], spd: w[3] })).concat(ATYPES.map(a => ({ key: a[1], name: a[0], kind: 'armor', slot: a[1], mul: 1, spd: 0 })));
   const CAT = {}; CATS.forEach(c => CAT[c.key] = c);
   CATS.forEach((c, ci) => {
     BYCAT[c.key] = [];
     for (let g = 0; g < 9; g++) {
-      const arr = [], n = c.kind === 'weapon' ? 8 : 4;
-      for (let k = 0; k < n; k++) { const adj = ADJ[g][c.kind === 'weapon' ? k : (k * 2 + ci) % 8]; const id = c.key + '_' + g + '_' + k; const it = { id, name: adj + ' ' + c.name, cat: c.key, kind: c.kind, slot: c.slot, grade: g, no: ITEMS.length + 1 }; ITEMS.push(it); ITEM[id] = it; arr.push(id); }
+      const arr = [], n = c.kind === 'weapon' ? 24 : 12, sub = SUBN[c.key] || [c.name];
+      for (let k = 0; k < n; k++) { const adj = ADJ[g][c.kind === 'weapon' ? k % 8 : ((k % 4) * 2 + ci) % 8], nm = sub[Math.floor(k / (c.kind === 'weapon' ? 8 : 4)) % sub.length]; const id = c.key + '_' + g + '_' + k; const it = { id, name: adj + ' ' + nm, cat: c.key, kind: c.kind, slot: c.slot, grade: g, no: ITEMS.length + 1 }; ITEMS.push(it); ITEM[id] = it; arr.push(id); }
       BYCAT[c.key].push(arr);
     }
   });

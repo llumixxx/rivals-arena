@@ -13,7 +13,7 @@
 
   /* ---------- 저장 ---------- */
   A.newSave = (name, gender) => ({
-    v: 2, name, gender, hair: gender === 'f' ? '#7a3f1f' : '#3a2a20', hs: Math.floor(Math.random() * 3), lv: 1, exp: 0, gold: 500,
+    v: 2, name, gender, hair: gender === 'f' ? 'chestnut' : 'dark_brown', hs: Math.floor(Math.random() * 6), lv: 1, exp: 0, gold: 500,
     mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
     found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
     redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
@@ -86,7 +86,7 @@
     const g = s => eq[s] ? A.ITEM[eq[s].id].grade : -1;
     const w = eq.weapon ? A.ITEM[eq.weapon.id] : null;
     let maxg = -1; for (const k in eq) maxg = Math.max(maxg, A.ITEM[eq[k].id].grade);
-    return { g: S.gender, hair: S.hair, hs: S.hs || 0, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
+    return { g: S.gender, hair: S.hair && S.hair[0] === '#' ? (A.SPR ? A.SPR.hairName(S.hair) : 'dark_brown') : (S.hair || 'dark_brown'), hs: S.hs || 0, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
   };
   A.myLook = () => A.lookOf(A.S, A.equipped());
   A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating, title: A.titleOf(), tg: A.titleGrade() }; };

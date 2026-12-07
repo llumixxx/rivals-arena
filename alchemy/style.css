@@ -279,3 +279,14 @@ input,select,textarea{background:#14111a;color:var(--ink);border:1px solid #6a56
 .fseq{position:absolute;top:2px;right:2px;font-size:9px;background:#2a6a3a;color:#fff;border-radius:4px;padding:0 4px}
 .fslot.res{border-color:#f2c75a}
 .fplus{color:#f2c75a;font-size:18px;font-family:"Gowun Batang",serif;font-weight:700}
+/* v7 도트(2.5D) 그림 */
+img.px,.ic img,.npc img,.heroimg img,.gsel img,.fcell img,.prow img,.arena img,.boss img,#top .ava img,.slot img{image-rendering:pixelated;image-rendering:crisp-edges}
+#mapCv{image-rendering:pixelated}
+.heroimg img{width:120px!important;height:120px!important}
+.npc img{width:64px!important;height:64px!important}
+.gsel button img{width:84px!important;height:84px!important}
+#top .ava img{width:44px!important;height:44px!important;margin-top:4px}
+.arena .f img{width:72px!important;height:72px!important}
+.prow img{width:48px!important;height:48px!important}
+.boss img{width:180px!important;height:180px!important}
+.ic img{width:84%!important;height:84%!important}

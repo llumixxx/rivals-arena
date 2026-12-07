@@ -13,7 +13,7 @@
   A.matIcon = m => `<div class="ic" style="--gc:${m.boss ? '#ff4d6d' : m.rare ? '#ffd23f' : '#5a3a22'}"><img class="px" src="${PX.matURL(m)}" alt=""></div>`;
   A.gtag = g => `<span class="gtag g${g}">${A.GRADES[g]}</span>`;
   A.iname = inst => `<span class="gn g${A.ITEM[inst.id].grade}">${esc(A.ITEM[inst.id].name)}${inst.up ? ' +' + inst.up : ''}</span>`;
-  A.charImg = (look, w = 48, frame = 0) => `<img class="px" src="${PX.charURL(look, frame)}" width="${w}" height="${w * 1.5}" alt="">`;
+  A.charImg = (look, w = 48, frame = 0) => `<img class="px" src="${PX.charURL(look, frame)}" width="${w}" height="${w}" alt="">`;
   let toastT;
   A.toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); };
   A.on('toast', A.toast);
@@ -272,8 +272,8 @@
   A.openFaces = function () {
     const S = A.S;
     A.modal(`<div class="ttl">내 모습<button class="btn" data-close style="min-height:28px">닫기</button></div>
-      <div class="row" style="gap:6px;margin-bottom:6px">${[0, 1, 2].map(h => `<button class="fcell ${(S.hs || 0) === h ? 'on' : ''}" data-hs="${h}" style="flex:1"><img src="${PX.faceURL({ g: S.gender, hair: S.hair, hs: h }, S.face || 'basic')}" alt=""><span>머리 ${h + 1}</span></button>`).join('')}</div>
-      <div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:8px">${PX.HAIRS.map(c => `<button data-hc="${c}" aria-label="머리색" style="width:30px;height:30px;min-height:0;border-radius:50%;background:${c};border:2px solid ${S.hair === c ? '#f2c75a' : '#000'}"></button>`).join('')}</div>
+      <div class="row" style="gap:6px;margin-bottom:6px;flex-wrap:wrap">${[0, 1, 2, 3, 4, 5].map(h => `<button class="fcell ${(S.hs || 0) === h ? 'on' : ''}" data-hs="${h}" style="flex:1 0 30%"><img class="px" src="${PX.faceURL({ g: S.gender, hair: S.hair, hs: h }, S.face || 'basic')}" alt=""><span>머리 ${h + 1}</span></button>`).join('')}</div>
+      <div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:8px">${A.LPCR.HAIRS.map(c => `<button data-hc="${c}" aria-label="머리색" style="width:30px;height:30px;min-height:0;border-radius:50%;background:${A.LPCR.hairCol(c)};border:2px solid ${A.myLook().hair === c ? '#f2c75a' : '#000'}"></button>`).join('')}</div>
       <div class="muted" style="margin-bottom:4px">표정</div><p class="muted" style="margin:0 0 6px">상인 보리의 상점에서 새 표정을 살 수 있어요.</p><div class="fgrid">${A.FACES.filter(f => S.faces.includes(f.id)).map(f => `<button class="fcell ${S.face === f.id ? 'on' : ''}" data-f="${f.id}"><img src="${PX.faceURL({ g: S.gender, hair: S.hair, hs: S.hs || 0 }, f.id)}" alt=""><span>${f.name}</span></button>`).join('')}</div>`);
     document.querySelectorAll('[data-hs]').forEach(b => b.onclick = () => { S.hs = +b.dataset.hs; A.save(); A.emit('equipchange'); A.openFaces(); });
     document.querySelectorAll('[data-hc]').forEach(b => b.onclick = () => { S.hair = b.dataset.hc; A.save(); A.emit('equipchange'); A.openFaces(); });
@@ -302,7 +302,7 @@
       <div class="row between" style="margin-top:6px"><span>온라인</span><button class="btn" id="sNet">${A.Net.state === 'off' ? '접속하기' : '접속 끊기'}</button></div>
       <p style="margin:10px 0 4px">저장 코드 (다른 기기로 옮기기)</p><textarea id="sOut" readonly></textarea><div class="row" style="margin-top:4px"><button class="btn" id="sMake">코드 만들기</button><button class="btn" id="sCopy">복사</button></div>
       <textarea id="sIn" style="margin-top:8px" placeholder="SAVE로 시작하는 코드를 붙여 넣어요"></textarea><button class="btn" id="sLoad" style="margin-top:4px">불러오기</button>
-      <button class="btn red" id="sWipe" style="width:100%;margin-top:12px">처음부터 다시 하기</button>`);
+      <button class="btn red" id="sWipe" style="width:100%;margin-top:12px">처음부터 다시 하기</button><p class="muted" style="font-size:11px;margin-top:10px">그림: Liberated Pixel Cup(LPC) 아티스트들, Source of Tales 팀 — CC-BY-SA 3.0 / GPL 3.0. 만든 사람 목록은 게임 폴더의 CREDITS 파일에 있어요.</p>`);
     $('#sTog').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('alch-sound', soundOn ? '1' : '0'); } catch (e) { } $('#sTog').textContent = soundOn ? '켜짐' : '꺼짐'; };
     $('#sNet').onclick = () => { if (A.Net.state === 'off') A.Net.connect(); else A.Net.disconnect(); A.closeModal(); };
     $('#sMake').onclick = () => { $('#sOut').value = A.exportSave(); };
@@ -311,5 +311,5 @@
     $('#sWipe').onclick = () => A.confirmBox('처음부터 다시?', '모든 기록이 지워져요. 되돌릴 수 없어요.', '지우기', () => { A.Net.disconnect(); A.wipe(); location.reload(); }, true);
   };
 
-  window.addEventListener('DOMContentLoaded', () => { if (A.load()) boot(); else showStart(); });
+  window.addEventListener('DOMContentLoaded', () => { A.whenArt(() => { if (A.load()) boot(); else showStart(); }); });
 })(window.A);

@@ -22,7 +22,7 @@ async def main():
     print('gathered', await pg.evaluate('()=>Object.entries(A.S.mats).map(([k,v])=>A.MAT[k].name+"="+v).join(", ")'))
     await pg.screenshot(path=SHOT+'p01_gather.png')
     # 맨손 전투
-    pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();for(const m of W.mons.filter(m=>m.alive)){const p=W.toClient(m.x,m.y,12);if(p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10)return p}const m=W.mons.find(m=>m.alive);W.hero.x=m.x-30;W.hero.y=m.y;W.hero.tx=W.hero.x;W.hero.ty=W.hero.y;return null}''')
+    pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();for(const m of W.mons.filter(m=>m.alive)){const p=W.toClient(m.x,m.y,12);if(p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10)return p}const m=W.mons.find(m=>m.alive);W.hero.x=m.x-30;W.hero.y=m.y;W.hero.tx=W.hero.x;W.hero.ty=W.hero.y;W.cam.x=Math.max(0,W.hero.x-180);W.cam.y=Math.max(0,W.hero.y-280);return null}''')
     if not pos:
       await pg.wait_for_timeout(1200)
       pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive);return W.toClient(m.x,m.y,12)}''')
