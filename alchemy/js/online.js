@@ -155,7 +155,7 @@
     S.items = S.items.filter(i => !T.mine.items.includes(i.u)); for (const [id, n] of Object.entries(T.mine.mats)) { S.mats[id] -= n; if (S.mats[id] <= 0) delete S.mats[id]; } S.gold -= T.mine.gold;
     // 받기
     const got = [];
-    T.theirs.items.forEach(i => { if (!A.ITEM[i.id]) return; const inst = Object.assign({}, i, { u: S.uid++ }); S.items.push(inst); S.found[i.id] = (S.found[i.id] || 0) + 1; got.push(A.ITEM[i.id].name); });
+    T.theirs.items.forEach(i => { if (!A.ITEM[i.id]) return; const inst = Object.assign({}, i, { u: S.uid++ }); S.items.push(inst); A.autoEquipNew(inst); S.found[i.id] = (S.found[i.id] || 0) + 1; got.push(A.ITEM[i.id].name); });
     for (const [id, n] of Object.entries(T.theirs.mats)) if (A.MAT[id]) { A.addMat(id, n); got.push(A.MAT[id].name + '×' + n); }
     if (T.theirs.gold > 0) { S.gold += T.theirs.gold; got.push(fmt(T.theirs.gold) + 'G'); }
     A.invalidate(); A.save(true); A.refreshTop(); A.audio('great');

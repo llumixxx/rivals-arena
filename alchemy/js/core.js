@@ -52,6 +52,17 @@
     return o;
   };
   A.itemValue = inst => Math.round(A.itemPower(inst) * (A.ITEM[inst.id].grade + 1) * 1.5 + (inst.s ? inst.s.length * 60 : 0));
+  // 자동 착용: 새 장비가 지금 낀 것보다 세면 바로 낀다 (S.autoEq === false면 끔)
+  A.autoEquipNew = function (inst) {
+    const S = A.S; if (S.autoEq === false || !inst) return false; const slot = A.ITEM[inst.id].slot, cu = S.equip[slot], cur = cu && A.findItem(cu);
+    if (cur && A.itemScore(cur) >= A.itemScore(inst)) return false;
+    S.equip[slot] = inst.u; A.invalidate(); A.emit('equipchange'); A.emit('autoequip', inst); return true;
+  };
+  A.autoEquipAll = function () {
+    const S = A.S, best = {}; S.items.forEach(i => { const sl = A.ITEM[i.id].slot, sc = A.itemScore(i); if (!best[sl] || sc > best[sl].sc) best[sl] = { i, sc }; });
+    let n = 0; for (const sl in best) if (S.equip[sl] !== best[sl].i.u) { const cur = S.equip[sl] && A.findItem(S.equip[sl]); if (!cur || A.itemScore(cur) < best[sl].sc) { S.equip[sl] = best[sl].i.u; n++; } }
+    if (n) { A.invalidate(); A.save(); A.emit('equipchange'); } return n;
+  };
   A.itemScore = inst => { const s = A.itemStats(inst); return Math.round(s.atk * 3 + s.def * 2.5 + s.hp * .4); };
   A.findItem = uid => A.S.items.find(i => i.u === uid);
   A.equipped = function () { const o = {}; for (const [slot] of A.EQUIP_SLOTS) { const u = A.S.equip[slot]; if (u) { const it = A.findItem(u); if (it) o[slot] = it; else delete A.S.equip[slot]; } } return o; };
@@ -104,7 +115,7 @@
     let el = '', em = 0; const els = {}; list.forEach(x => { const e = A.MAT[x].el; if (e) els[e] = (els[e] || 0) + 1; }); for (const e in els) if (els[e] > em) { em = els[e]; el = e; }
     const p = +(30 * A.GMULT[grade] * (.9 + rand() * .2) * (1 + (list.length - 2) * .03) * (1 + .25 * boss)).toFixed(1);
     const inst = { u: S.uid++, id, p, up: 0, el, s: [], boss, by: S.name };
-    S.items.push(inst);
+    S.items.push(inst); A.autoEquipNew(inst);
     const isNew = !S.found[id]; S.found[id] = (S.found[id] || 0) + 1;
     if (!rec.best || A.ITEM[rec.best].grade < grade) rec.best = id;
     if (grade > S.best) S.best = grade;

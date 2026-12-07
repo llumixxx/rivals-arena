@@ -213,3 +213,58 @@ b{font-weight:400;color:inherit}
 #notice .ntag{font-size:12px;color:#ffd23f}
 #notice .gn.g1,#notice .gn.g0{color:#fff}
 .tpill{display:inline-block;background:#3a2616;border-radius:6px;padding:0 6px;line-height:1.5}
+
+/* ===== v4 다크 판타지 테마: 검은 철판 창 + 금 테두리, 고운바탕(제목)·고운돋움(본문) ===== */
+:root{--wood:#9a7a44;--wood2:#3a2c18;--wood3:#5e4a2c;--pa:#1c1820;--pa2:#26212c;--pa3:#342d3c;--ink:#ece2cc;--muted:#a8997c;--gold:#f2c75a;--grn:#4cc46e;--red:#e0505c;--blue:#4a8ae6}
+html,body{font:14px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;background:#0b0a0e}
+#app,#main{background:radial-gradient(ellipse at 50% 0,#2a2232,#0e0c12 70%)}
+h1,h2,.ttl,#start h1,.btn,.chip,#top .nm,.npc .t,#notice b,.ntag,.rank,.gsel button{font-family:"Gowun Batang",serif;font-weight:700}
+b{font-weight:700}
+input,select,textarea{background:#14111a;color:var(--ink);border:1px solid #6a5634;box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+.win{background:linear-gradient(180deg,#26212c,#18151c);border:1px solid #8a6c3a;border-radius:6px;box-shadow:inset 0 0 0 1px #000,inset 0 1px 0 rgba(255,230,170,.12),0 0 0 1px #000,0 8px 18px rgba(0,0,0,.6);color:var(--ink);position:relative}
+.win::before{content:"";position:absolute;inset:3px;border:1px solid rgba(242,199,90,.12);border-radius:4px;pointer-events:none}
+.ttl{background:linear-gradient(180deg,#3a3020,#1e1810);color:#f2d28a;border-bottom:1px solid #8a6c3a;border-radius:5px 5px 0 0;letter-spacing:.5px;text-shadow:0 1px 0 #000,0 0 8px rgba(242,199,90,.25)}
+.ttl span{color:#b8a47a;font-family:"Gowun Dodum",sans-serif;font-weight:400}
+.btn{background:linear-gradient(180deg,#4a4036,#2a241e 55%,#1e1a16);color:#f2dca8;border:1px solid #9a7a44;border-radius:5px;box-shadow:inset 0 1px 0 rgba(255,235,190,.25),inset 0 -2px 0 rgba(0,0,0,.4),0 2px 4px rgba(0,0,0,.5);text-shadow:0 1px 0 #000}
+.btn:active{filter:brightness(1.25)}
+.btn.gold{background:linear-gradient(180deg,#f7dc8a,#c8932a 55%,#8a5e12);color:#2a1a04;border-color:#ffe7a0;text-shadow:0 1px 0 rgba(255,240,200,.6);box-shadow:inset 0 1px 0 #fff4c8,0 0 10px rgba(242,199,90,.35),0 2px 4px rgba(0,0,0,.5)}
+.btn.grn{background:linear-gradient(180deg,#6ad88a,#2a8a48 60%,#1a5a2e);color:#eaffef;border-color:#8af0a8}
+.btn.red{background:linear-gradient(180deg,#f0707a,#a8283a 60%,#6a1422);border-color:#ff9aa4}
+.btn.blue{background:linear-gradient(180deg,#7ab4ff,#2a5ab0 60%,#183a78);border-color:#9fd0ff}
+.chip{background:#1e1a22;border:1px solid #5e4a2c;color:#c8b890}
+.chip.on{background:linear-gradient(180deg,#5a4626,#3a2c16);border-color:#f2c75a;color:#ffe2a0}
+#top{background:linear-gradient(180deg,#2a2420,#121014);border-bottom:1px solid #8a6c3a;box-shadow:0 2px 10px rgba(0,0,0,.6)}
+#top .ava{background:radial-gradient(circle,#3a3448,#0e0c12);border:1px solid #c8a050;border-radius:50%}
+#onl,#top .gear{background:#121014;border:1px solid #8a6c3a}
+#nav{background:linear-gradient(180deg,#1e1a1a,#0c0a0c)!important;border-top:1px solid #8a6c3a}
+#nav button{color:#a8997c;border-right:1px solid #000}
+#nav button.on{color:#ffd97a;background:radial-gradient(ellipse at 50% 100%,rgba(242,199,90,.28),transparent 70%)}
+.ic{background:radial-gradient(circle at 50% 40%,#2e2836,#0e0c12);border:1px solid var(--gc,#4a3c28);border-radius:6px;box-shadow:inset 0 0 8px rgba(0,0,0,.8)}
+.gn.g0{color:#9a9aa2}.gn.g1{color:#e8e0d0}.gn.g2{color:#5ee07a}.gn.g3{color:#5ab4ff}.gn.g4{color:#c48aff}.gn.g5{color:#ffa04a}.gn.g6{color:#ff5a76}.gn.g7{color:#ffd84a}
+.muted{color:var(--muted)}
+.lrow{border-color:rgba(242,199,90,.12)!important}
+.npc{background:linear-gradient(180deg,#26212c,#18151c)!important;border:1px solid #6a5634!important;color:var(--ink)}
+.npc img{background:radial-gradient(circle at 50% 70%,#3a3448,#14111a);border:1px solid #8a6c3a}
+.say,.chat{background:#14111a;color:var(--ink);border:1px solid #6a5634}
+.heroimg{background:radial-gradient(circle at 50% 80%,#4a4238,#14111a);border:1px solid #8a6c3a;border-radius:6px}
+.eqs{background:#14111a;border:1px dashed #5e4a2c;color:#7a6a50}
+.slot{background:#14111a;border:1px dashed #5e4a2c}
+.cauld{background:radial-gradient(circle at 50% 80%,#3a2a40,#0e0c12)!important;border:1px solid #8a6c3a}
+#mapWrap{border:1px solid #8a6c3a;border-radius:6px;box-shadow:0 0 0 1px #000,0 8px 20px rgba(0,0,0,.7)}
+.news{background:#0e0c12;border:1px solid #4a3c28;color:#d8c89c}
+#toast{background:linear-gradient(180deg,#2a2420,#121014);border:1px solid #f2c75a;color:#ffe2a0;border-radius:6px}
+.fcell{background:#1e1a22;border:1px solid #5e4a2c;color:var(--ink)}
+.fcell.on{border-color:var(--grn)}
+.tpill{background:#0e0c12;border:1px solid rgba(242,199,90,.25)}
+#start{background:radial-gradient(ellipse at 50% 30%,#3a2e48,#0b0a0e 75%)!important}
+#start h1{color:#ffe2a0;font-size:44px;text-shadow:0 0 18px rgba(242,199,90,.55),0 2px 0 #6a4a10,0 4px 10px #000}
+#start .sub,#start p{color:#c8b890}
+.gsel button{background:#1e1a22;border:1px solid #5e4a2c;color:var(--ink)}
+.gsel button.on{background:radial-gradient(circle at 50% 70%,#4a3e2a,#1e1a22);border-color:#f2c75a;box-shadow:0 0 12px rgba(242,199,90,.4)}
+.arena{background:radial-gradient(ellipse at 50% 70%,#3a3a2a,#121014)!important;border:1px solid #8a6c3a}
+.boss{border:1px solid #8a6c3a}
+#mbox .win,.modal .win{box-shadow:0 0 0 1px #000,0 0 40px rgba(0,0,0,.9)}
+#notice .nin{background:linear-gradient(180deg,#2a2420,#0e0c12);border:1px solid #f2c75a;border-radius:6px}
+#notice b{color:#fff}
+.bar{background:#0e0c12!important;border:1px solid #3a3020}
+#view{background:radial-gradient(ellipse at 50% 0,#2a2232,#0e0c12 75%)!important}

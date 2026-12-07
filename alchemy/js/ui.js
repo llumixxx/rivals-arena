@@ -62,6 +62,7 @@
     ['#top', '#view', '#nav'].forEach(s => $(s).hidden = false);
     A.invalidate(); if (A.S.hp == null) A.S.hp = A.stat().hp;
     renderNav();
+    if (A.S.autoEq !== false) A.autoEquipAll();
     A.World.init($('#mapCv')); A.World.enter(A.S.map || 0);
     show('explore'); refreshTop(); setInterval(tick1s, 1000);
     if (A.Net.available()) A.Net.connect(); else A.emit('net');
@@ -84,7 +85,7 @@
   }
   A.refreshTop = refreshTop;
   A.on('levelup', lv => { A.toast(`레벨 업! Lv.${lv}`); A.audio('great'); A.S.hp = A.stat().hp; refreshTop(); A.Net.prof(); });
-  A.on('equipchange', () => { refreshTop(); A.Net.prof(); });
+  let eqT = 0; A.on('equipchange', () => { clearTimeout(eqT); eqT = setTimeout(() => { refreshTop(); A.Net.prof(); }, 120); });
   A.on('bigcraft', inst => { const e = A.makeFame(inst); A.mergeFame([e]); A.Net.fame(e); A.notice(e); });
   A.on('fame', (list, live) => { if (live) list.forEach(e => { if (!String(e.id).startsWith(A.S.pid)) A.notice(e); }); });
   A.on('questready', q => A.toast('퀘스트 완료! 마을 모험가 길드에서 보상 받기'));
@@ -174,8 +175,8 @@
       ${r.isNew ? '<div class="ribbon">새로운 발견! 도감 등록</div>' : ''}
       <div class="big">${A.icon(r.inst)}</div><div>${A.gtag(g)} <span class="muted">${A.GNAME[g]} · ${A.CAT[it.cat].name}</span></div>
       <div style="font-size:17px;margin:6px 0">${A.iname(r.inst)}</div>${statLines(r.inst)}<p class="muted">+${fmt(r.exp)} EXP · 도감 No.${it.no}</p>
-      <div class="row"><button class="btn" data-close style="flex:1">확인</button><button class="btn gold" id="eqNow" style="flex:1">바로 장착</button></div></div>`);
-    $('#eqNow').onclick = () => { equip(r.inst.u); A.closeModal(); };
+      <div class="row"><button class="btn" data-close style="flex:1">확인</button>${A.isEquipped(r.inst.u) ? '<span class="btn gold" style="flex:1;display:grid;place-items:center">더 세서 자동 장착!</span>' : '<button class="btn gold" id="eqNow" style="flex:1">바로 장착</button>'}</div></div>`);
+    const eqb = $('#eqNow'); if (eqb) eqb.onclick = () => { equip(r.inst.u); A.closeModal(); };
   }
   function statLines(inst) {
     const it = A.ITEM[inst.id], s = A.itemStats(inst), parts = [];
@@ -205,12 +206,14 @@
       <div class="stats"><span>공격력 <b>${fmt(st.atk)}</b></span><span>방어력 <b>${fmt(st.def)}</b></span><span>체력 <b>${fmt(st.hp)}</b></span><span>공격 속도 <b>${st.spd}</b></span><span>결투 점수 <b>${S.rating}</b></span><span>전적 <b>${S.pvpWin}승 ${S.pvpLose}패</b></span></div>
       ${Object.entries(st.sk).filter(([, v]) => v).length ? `<div class="muted" style="margin-top:4px">스킬: ${Object.entries(st.sk).filter(([, v]) => v).map(([k, v]) => A.SKILL[k].name + ' ' + (+v.toFixed(2))).join(' · ')}</div>` : ''}</div>
       <div class="chips" id="btabs">${[['gear', `장비 ${items.length}`], ['mat', `재료 ${mats.length}종`], ['cons', '소모품']].map(([k, n]) => `<button class="chip ${k === bagTab ? 'on' : ''}" data-t="${k}">${n}</button>`).join('')}</div>
-      <div class="win" style="margin-top:6px">${bagTab === 'gear' && items.length ? '<button class="btn" id="bulkSell" style="width:100%;margin-bottom:6px">F·E급 한번에 팔기</button>' : ''}${bagTab === 'gear' ? (items.length ? `<div class="igrid" id="blist">${items.map(i => `<button class="icell ${eqU.has(i.u) ? 'eq' : ''}" data-u="${i.u}">${A.icon(i)}${i.up ? `<span class="up">+${i.up}</span>` : ''}<span class="lbl gn g${A.ITEM[i.id].grade}">${esc(A.ITEM[i.id].name)}</span></button>`).join('')}</div>` : '<p class="muted">장비가 없어요. 연금술실에서 만들어요!</p>')
+      <div class="win" style="margin-top:6px">${bagTab === 'gear' && items.length ? `<div class="row" style="margin-bottom:6px"><button class="btn gold" id="autoEq" style="flex:1">최강 장비 자동 착용</button><button class="btn" id="autoTg" style="flex:none">새 장비 자동: ${S.autoEq === false ? '끔' : '켬'}</button></div><button class="btn" id="bulkSell" style="width:100%;margin-bottom:6px">F·E급 한번에 팔기</button>` : ''}${bagTab === 'gear' ? (items.length ? `<div class="igrid" id="blist">${items.map(i => `<button class="icell ${eqU.has(i.u) ? 'eq' : ''}" data-u="${i.u}">${A.icon(i)}${i.up ? `<span class="up">+${i.up}</span>` : ''}<span class="lbl gn g${A.ITEM[i.id].grade}">${esc(A.ITEM[i.id].name)}</span></button>`).join('')}</div>` : '<p class="muted">장비가 없어요. 연금술실에서 만들어요!</p>')
         : bagTab === 'mat' ? `<div class="igrid" id="bmats">${mats.map(id => `<button class="icell" data-m="${id}">${A.matIcon(A.MAT[id])}<span class="cnt">${S.mats[id]}</span><span class="lbl">${esc(A.MAT[id].name)}</span></button>`).join('') || '<p class="muted">재료가 없어요.</p>'}</div>`
         : [['pot1', '작은 물약', '체력 35% 회복'], ['pot2', '큰 물약', '체력 80% 회복'], ['rune', '마법부여석', '마법부여의 탑에서 스킬을 새길 때 써요']].map(([k, n, d]) => `<div class="lrow"><div class="info"><div><b>${n}</b> ×${S.cons[k] || 0}</div><div class="muted">${d}</div></div></div>`).join('')}</div>`;
     $('#btabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { bagTab = b.dataset.t; renderBag(); } };
     $('#pickTitle').onclick = () => { const T = A.titles(); A.modal(`<div class="ttl">칭호 고르기<button class="btn" data-close style="min-height:28px">닫기</button></div><p class="muted" style="margin:0 0 6px">아이디 위에 보여요. 등급 칭호는 그 등급 이상을 연성하면 열려요.</p>${T.map(t => `<button class="lrow tpick" data-id="${t.id}" ${t.ok ? '' : 'disabled'} style="width:100%;background:none;text-align:left"><div class="info"><div style="color:${t.ok ? A.titleColor(t.g) : '#999'};font-size:15px" class="tshadow tpill">${esc(t.name)}${(S.title || 'auto') === t.id ? ' ✔' : ''}</div><div class="muted">${esc(t.desc)}${t.ok ? '' : ' · 잠김'}</div></div></button>`).join('')}`); document.querySelectorAll('.tpick').forEach(b => b.onclick = () => { S.title = b.dataset.id === 'auto' ? '' : b.dataset.id; A.save(); A.emit('equipchange'); A.closeModal(); renderBag(); }); };
     $('#pickFace').onclick = () => A.openFaces();
+    const ae = $('#autoEq'); if (ae) ae.onclick = () => { const n = A.autoEquipAll(); A.audio(n ? 'great' : 'tap'); A.toast(n ? `더 센 장비 ${n}개로 바꿔 꼈어요!` : '이미 제일 센 장비를 끼고 있어요'); renderBag(); };
+    const at = $('#autoTg'); if (at) at.onclick = () => { S.autoEq = S.autoEq === false; A.save(); A.toast(S.autoEq ? '새 장비가 더 세면 자동으로 껴요' : '자동 착용을 껐어요'); renderBag(); };
     const bs = $('#bulkSell'); if (bs) bs.onclick = () => { const list = S.items.filter(i => A.ITEM[i.id].grade <= 1 && !eqU.has(i.u) && !(i.up > 0) && !(i.s && i.s.length)); if (!list.length) return A.toast('팔 F·E급 장비가 없어요'); const g = list.reduce((a, i) => a + Math.round(A.itemValue(i) * .5), 0); A.confirmBox('F·E급 한번에 팔기', `장착하지 않은 F·E급 ${list.length}개를 ${fmt(g)}G에 팔아요. (강화·스킬 있는 건 빼고)`, '팔기', () => { const set = new Set(list.map(i => i.u)); S.items = S.items.filter(i => !set.has(i.u)); S.gold += g; A.save(); A.audio('buy'); refreshTop(); renderBag(); }); };
     document.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const s = b.dataset.slot; if (eq[s]) itemModal(eq[s].u); else A.toast(A.EQUIP_SLOTS.find(x => x[0] === s)[1] + '을(를) 연성해서 장착해요'); });
     const bl = $('#blist'); if (bl) bl.onclick = e => { const b = e.target.closest('[data-u]'); if (b) itemModal(+b.dataset.u); };
