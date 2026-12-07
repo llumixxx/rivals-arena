@@ -18,7 +18,7 @@ async def waitfor(pg, js, t=15000):
   return False
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files'])
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     ca,A=await mk(b,'하랑','m'); ok=await waitfor(A,'()=>A.Net.state==="on"'); print('A on',ok, await A.evaluate('()=>A.Net.isHost'))
     cb,B=await mk(b,'민준','f'); ok=await waitfor(B,'()=>A.Net.state==="on" && A.Net.count()==2'); print('B on',ok,'host?',await B.evaluate('()=>A.Net.isHost'),'A sees',await A.evaluate('()=>A.Net.count()'))
     # 위치 동기화

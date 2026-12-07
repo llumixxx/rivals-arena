@@ -8,7 +8,8 @@
 
   World.init = function (canvas) {
     cv = canvas; ctx = cv.getContext('2d');
-    const fit = () => { const r = cv.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr)); k = cv.width / W; };
+    const c3 = document.getElementById('map3d'); World.is3D = !!(c3 && A.R3 && !window.NO3D && A.R3.init(c3)); if (c3 && !World.is3D) c3.style.display = 'none';
+    const fit = () => { const r = cv.getBoundingClientRect(); const dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr)); k = cv.width / W; if (World.is3D) A.R3.resize(Math.max(1, r.width), Math.max(1, r.height)); };
     fit(); new ResizeObserver(fit).observe(cv);
     cv.addEventListener('pointerdown', onTap);
   };
@@ -21,6 +22,7 @@
     for (let i = 0; i < 8; i++) { let x, y, n = 0; do { x = 36 + R() * (W - 72); y = TOP + 60 + R() * (H - TOP - 100); n++; } while (!free(x, y, 52) && n < 120); spots.push([x, y]); World.nodes.push({ x: Math.round(x), y: Math.round(y), kind: i < 4 ? 'm' : 'g', ready: true, t: 0 }); }
     World.mons = []; for (let i = 0; i < 3; i++) World.mons.push(spawnMon());
     World.task = null; World.floats = []; World.parts = []; World.fx = []; World.chest = null; World.chestT = 15 + rand() * 20;
+    if (World.is3D) { const rc = { volcano: '#5a4440', abyss: '#4a3a66', crystal: '#5a5090', snow: '#9aa6b4', candy: '#c9a27a', factory: '#6a707a', castle: '#6a6878' }[M.biome] || '#8d8780'; A.R3.build(bg, decos, World.nodes, waters, M.biome, dark, rc); }
     hero.x = side === 'left' ? 20 : side === 'right' ? W - 20 : W / 2; hero.y = H - 60; hero.tx = hero.x; hero.ty = hero.y;
     A.emit('mapchange', mi);
   };
@@ -149,8 +151,18 @@
 
   /* ---------- 입력 ---------- */
   function onTap(e) {
-    const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    const r = cv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
     A.audio && A.audio('tap');
+    if (World.is3D) { // 3D: 화면에서 가까운 것부터 고르고, 아니면 땅 위 지점으로 이동
+      const sx = x, sy = y, near = (ex, ey, h, rad) => { const p = A.R3.toScreen(ex, ey, h), q = A.R3.toScreen(ex + 1, ey, h); return Math.hypot(p[0] - sx, p[1] - sy) < rad * Math.hypot(q[0] - p[0], q[1] - p[1]); };
+      if (A.Net && A.Net.state === 'on') for (const p of A.Net.others()) if (p.map === World.mi && p.rx != null && near(p.rx, p.ry, 24, 18)) { A.emit('playerTap', p.sid); return; }
+      const ch = World.chest; if (ch && !ch.open && near(ch.x, ch.y, 8, 20)) { World.task = { type: 'goChest' }; hero.tx = ch.x + (hero.x < ch.x ? -22 : 22); hero.ty = ch.y; return; }
+      for (const m of World.mons) if (m.alive && near(m.x, m.y, 14, 22)) { World.task = { type: 'goFight', mon: m }; return; }
+      for (const n of World.nodes) if (n.ready && near(n.x, n.y, 8, 18)) { World.task = { type: 'goGather', node: n }; hero.tx = n.x + (hero.x < n.x ? -24 : 24); hero.ty = n.y + 2; return; }
+      const g = A.R3.pick(sx, sy); if (!g) return; x = g[0]; y = g[1];
+      if (World.task && World.task.type === 'fight') A.emit('toast', '전투에서 도망쳤어요');
+      World.task = null; hero.tx = Math.max(12, Math.min(W - 12, x)); hero.ty = Math.max(TOP + 20, Math.min(H - 8, y)); return;
+    }
     if (A.Net && A.Net.state === 'on') for (const p of A.Net.others()) if (p.map === World.mi && p.rx != null && Math.abs(p.rx - x) < 18 && y > p.ry - 50 && y < p.ry + 4) { A.emit('playerTap', p.sid); return; }
     const ch = World.chest; if (ch && !ch.open && Math.abs(ch.x - x) < 22 && y > ch.y - 34 && y < ch.y + 6) { World.task = { type: 'goChest' }; hero.tx = ch.x + (hero.x < ch.x ? -22 : 22); hero.ty = ch.y; return; }
     for (const m of World.mons) if (m.alive && Math.abs(m.x - x) < 22 && y > m.y - 40 && y < m.y + 6) { World.task = { type: 'goFight', mon: m }; return; }
@@ -162,7 +174,7 @@
   /* ---------- 갱신 ---------- */
   World.start = function () { if (World.running) return; World.running = true; last = performance.now(); raf = requestAnimationFrame(loop); };
   World.stop = function () { World.running = false; cancelAnimationFrame(raf); };
-  function loop(now) { if (!World.running) return; const dt = Math.min(.05, (now - last) / 1000); last = now; try { update(dt); draw(now / 1000); } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
+  function loop(now) { if (!World.running) return; const dt = Math.min(.1, (now - last) / 1000); last = now; try { update(dt); draw(now / 1000); } catch (e) { console.error(e); } raf = requestAnimationFrame(loop); }
   World.step = dt => update(dt);
   function update(dt) {
     const S = A.S, st = A.stat();
@@ -336,7 +348,39 @@
   A.titleColor = TCOL;
   function bar(x, y, p, c) { ctx.fillStyle = '#2a0a0a'; rrect(x - 16, y, 32, 4, 2); ctx.fill(); ctx.fillStyle = c; rrect(x - 16, y, Math.max(.1, 32 * Math.max(0, Math.min(1, p))), 4, 2); ctx.fill(); }
   function shadow(x, y, r) { const G = ctx.createRadialGradient(x, y, 0, x, y, r); G.addColorStop(0, 'rgba(0,0,0,.38)'); G.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = G; ctx.save(); ctx.translate(x, y); ctx.scale(1, .32); ctx.translate(-x, -y); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore(); }
+  // 3D 모드: 논리 좌표의 한 점을 기준으로 2D 덧그림(글자·효과)을 화면에 맞춰 붙이는 변환
+  function anchor(x, y) { const P0 = A.R3.toScreen(x, y, 0), Px = A.R3.toScreen(x + 1, y, 0), Ph = A.R3.toScreen(x, y, 1); ctx.setTransform(k * (Px[0] - P0[0]), k * (Px[1] - P0[1]), -k * (Ph[0] - P0[0]), -k * (Ph[1] - P0[1]), k * P0[0], k * P0[1]); ctx.translate(-x, -y); }
+  function groundAnchor(x, y) { const P0 = A.R3.toScreen(x, y, 0), Px = A.R3.toScreen(x + 1, y, 0), Pz = A.R3.toScreen(x, y + 1, 0); ctx.setTransform(k * (Px[0] - P0[0]), k * (Px[1] - P0[1]), k * (Pz[0] - P0[0]), k * (Pz[1] - P0[1]), k * P0[0], k * P0[1]); ctx.translate(-x, -y); }
+  function at(x, y, h) { const p = A.R3.toScreen(x, y, h); ctx.setTransform(k, 0, 0, k, k * p[0], k * p[1]); }
+  let lastTm = 0;
+  function draw3D(tm) {
+    const dt = Math.min(.05, Math.max(0, tm - lastTm)); lastTm = tm;
+    const look = A.myLook(), t = World.task, moving = Math.hypot(hero.tx - hero.x, hero.ty - hero.y) > 1.5 && (!t || t.type.startsWith('go'));
+    const fightMon = t && t.type === 'fight' ? t.mon : null;
+    const heroFace = fightMon ? Math.atan2(fightMon.x - hero.x, fightMon.y - hero.y) : moving ? Math.atan2(hero.tx - hero.x, hero.ty - hero.y) : null;
+    const others = A.Net && A.Net.state === 'on' ? A.Net.others().filter(p => p.map === World.mi && p.rx != null) : [];
+    World.mons.forEach(m => { m.moving = m.alive && !(fightMon === m) && Math.hypot(m.tx - m.x, m.ty - m.y) > 2 && m.wait > 0; m.face = fightMon === m ? Math.atan2(hero.x - m.x, hero.y - m.y) - Math.PI / 2 : null; });
+    A.R3.render(tm, dt, { hero: { look, x: hero.x, y: hero.y, dir: hero.dir, moving, swing: hero.swing, lunge: hero.lunge, hit: hero.hitT, face: heroFace }, others: others.map(p => ({ sid: p.sid, look: p.look || { g: 'm' }, x: p.rx, y: p.ry, dir: p.dir || 1, moving: !!p.mv })), mons: World.mons, chest: World.chest, nodes: World.nodes, shake: World.shake });
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    // 공격 효과·불꽃 (영웅 기준)
+    anchor(hero.x, hero.y);
+    ctx.globalCompositeOperation = 'lighter'; World.fx.forEach(f => drawFx(ctx, f)); ctx.globalCompositeOperation = 'source-over';
+    World.parts.forEach(p => { if (p.ax == null) { p.ax = p.x; p.ay = p.y + 24; } anchor(p.ax, p.ay); ctx.globalAlpha = Math.max(0, p.t / (p.max || .7)); ctx.fillStyle = p.c; if (p.star) A.ART.star(ctx, p.x, p.y, 3.4, p.c); else { ctx.beginPath(); ctx.arc(p.x, p.y, 1.8, 0, 7); ctx.fill(); } }); ctx.globalAlpha = 1;
+    // 이동 목표 표시 (땅 위 원)
+    if (t && t.type.startsWith('go')) { groundAnchor(hero.tx, hero.ty); ctx.strokeStyle = 'rgba(255,230,160,.85)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(hero.tx, hero.ty, 10 + Math.sin(tm * 6) * 2, 10 + Math.sin(tm * 6) * 2, 0, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+    // 이름·칭호·체력
+    const mh = m => ({ bat: 34, ghost: 34, skeleton: 46, robot: 40, golem: 38, tree: 50, dragon: 34, omega: 34 })[m.type[1]] || 26;
+    World.mons.forEach(m => { if (!m.alive) return; at(m.x, m.y, mh(m) * (m.golden ? 1.2 : 1.05) + 4); label((m.golden ? '황금 ' : '') + 'Lv' + m.lv + ' ' + m.type[0], 0, 0, m.golden ? '#ffd23f' : m.lv > A.S.lv + 3 ? '#ff9a9a' : '#ffffff', 9); const f = fightMon === m; if (f || m.hp < m.st.hp) bar(0, -16, m.hp / m.st.hp, '#ff4d4d'); });
+    others.forEach(p => { at(p.rx, p.ry, 54); label(p.name, 0, 0, '#9fe8ff', 10); if (p.title) label(p.title, 0, -13, TCOL(p.tg), 8, 'rgba(20,12,24,.4)'); if (p.say && performance.now() - p.sayT < 4000) bubble3(p.say, 0, p.title ? -28 : -15); });
+    at(hero.x, hero.y, 54); label(A.S.name, 0, 0, '#ffe14d', 10); label(A.titleOf(), 0, -13, TCOL(A.titleGrade()), 8, 'rgba(20,12,24,.4)');
+    const st = A.stat(), hp = A.S.hp == null ? st.hp : A.S.hp; if (hp < st.hp) bar(0, 5, hp / st.hp, '#5ff28a');
+    if (t && t.type === 'gather') { ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -36, 8, 0, 7); ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(0, -36, 8, -Math.PI / 2, -Math.PI / 2 + t.t / t.dur * Math.PI * 2); ctx.stroke(); }
+    World.floats.forEach(f => { if (f.ax == null) { f.ax = f.x; f.ay = f.y + 50; f.y0 = f.y; } at(f.ax, f.ay, 36); ctx.translate(-f.x, -f.y0); ctx.globalAlpha = Math.min(1, f.t * 2); ctx.font = `${f.big ? 17 : 12}px 'Gowun Dodum', sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 3.4; ctx.strokeStyle = 'rgba(20,10,20,.85)'; ctx.strokeText(f.s, f.x, f.y); ctx.fillStyle = f.c; ctx.fillText(f.s, f.x, f.y); }); ctx.globalAlpha = 1;
+    function bubble3(s, x, y) { ctx.font = "10px 'Gowun Dodum', sans-serif"; const w = ctx.measureText(s).width + 12; ctx.fillStyle = '#fffbe9'; ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.2; rrect(x - w / 2, y - 12, w, 17, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#3a2a1a'; ctx.textAlign = 'center'; ctx.fillText(s, x, y); }
+  }
+  World.toClient = function (x, y, h = 0) { const r = cv.getBoundingClientRect(); const p = World.is3D ? A.R3.toScreen(x, y, h) : [x, y - h]; return [r.left + p[0] / W * r.width, r.top + p[1] / H * r.height]; };
   function draw(tm) {
+    if (World.is3D) return draw3D(tm);
     const ART = A.ART, M = A.MAPS[World.mi];
     ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = true;
     if (World.shake) ctx.translate((rand() - .5) * World.shake, (rand() - .5) * World.shake);

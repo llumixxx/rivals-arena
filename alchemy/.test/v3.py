@@ -5,7 +5,7 @@ URL='file:///home/claude/alchemy2/index.html'; SHOT='/home/claude/alchemy2/.test
 INIT="window.NET_CFG={host:'127.0.0.1',port:9000,path:'/',secure:false};window.NET_PREFIX='v3t%d-';"%random.randint(1,9999)
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files'])
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
     await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)

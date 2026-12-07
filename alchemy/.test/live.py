@@ -14,6 +14,6 @@ async def main():
     for _ in range(40):
       if await pg.evaluate('()=>A.Net.state==="on"'): break
       await pg.wait_for_timeout(250)
-    print('net', await pg.evaluate('()=>[A.Net.state,A.Net.err]'), 'font', await pg.evaluate('()=>[A.MAPS.length,A.FACES.length,!!A.openFame,document.fonts.check("14px Jua")]'))
+    print('net', await pg.evaluate('()=>[A.Net.state,A.Net.err]'), 'font', await pg.evaluate('()=>[A.MAPS.length,!!A.autoEquipAll,!!A.ART.metal,document.fonts.check("14px Gowun Dodum")]'))
     await pg.wait_for_timeout(800); await pg.screenshot(path='/home/claude/alchemy2/.test/live.png'); print('errors',errs); await b.close()
 asyncio.run(main())

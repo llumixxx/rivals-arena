@@ -268,3 +268,4 @@ input,select,textarea{background:#14111a;color:var(--ink);border:1px solid #6a56
 #notice b{color:#fff}
 .bar{background:#0e0c12!important;border:1px solid #3a3020}
 #view{background:radial-gradient(ellipse at 50% 0,#2a2232,#0e0c12 75%)!important}
+#mapWrap::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 50px rgba(0,0,0,.55);border-radius:inherit}

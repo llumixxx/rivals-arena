@@ -5,7 +5,7 @@ URL='file:///home/claude/alchemy2/index.html'; SHOT='/home/claude/alchemy2/.test
 INIT="window.NET_CFG={host:'127.0.0.1',port:9000,path:'/',secure:false};window.NET_PREFIX='solo%d-';"%random.randint(1,9999)
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files'])
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--allow-file-access-from-files','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
     ctx=await b.new_context(viewport={'width':390,'height':844},has_touch=True,is_mobile=True,device_scale_factor=2)
     await ctx.add_init_script(INIT); pg=await ctx.new_page(); errs=[]
     pg.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); pg.on('console',lambda m:errs.append(m.text) if m.type=='error' else None)
@@ -13,14 +13,23 @@ async def main():
     await pg.tap('[data-g="m"]'); await pg.fill('#nameIn','하랑'); await pg.tap('#startBtn'); await pg.wait_for_timeout(300); await pg.tap('#mbox [data-close]')
     # 채집 (화면 터치)
     for k in range(6):
-      pos=await pg.evaluate('''()=>{const W=A.World;const n=W.nodes.filter(n=>n.ready)[0]; if(!n) return null; const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+n.x/W.W*r.width, r.top+(n.y-6)/W.H*r.height]}''')
+      pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();const vis=n=>{const p=W.toClient(n.x,n.y,8);return p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10?p:null};for(const n of W.nodes.filter(n=>n.ready)){const p=vis(n);if(p)return p}return null}''')
       if not pos: break
-      await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(3200)
+      await pg.mouse.click(pos[0],pos[1])
+      for _ in range(40):
+        await pg.wait_for_timeout(500)
+        if await pg.evaluate('()=>!A.World.task'): break
     print('gathered', await pg.evaluate('()=>Object.entries(A.S.mats).map(([k,v])=>A.MAT[k].name+"="+v).join(", ")'))
     await pg.screenshot(path=SHOT+'p01_gather.png')
     # 맨손 전투
-    pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive); const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+m.x/W.W*r.width, r.top+(m.y-8)/W.H*r.height]}''')
-    await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(1500); await pg.screenshot(path=SHOT+'p02_fight.png'); await pg.wait_for_timeout(8000)
+    pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();for(const m of W.mons.filter(m=>m.alive)){const p=W.toClient(m.x,m.y,12);if(p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10)return p}const m=W.mons.find(m=>m.alive);W.hero.x=m.x-30;W.hero.y=m.y;W.hero.tx=W.hero.x;W.hero.ty=W.hero.y;return null}''')
+    if not pos:
+      await pg.wait_for_timeout(1200)
+      pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive);return W.toClient(m.x,m.y,12)}''')
+    await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(4000); await pg.screenshot(path=SHOT+'p02_fight.png')
+    for _ in range(80):
+      await pg.wait_for_timeout(500)
+      if await pg.evaluate('()=>!A.World.task'): break
     print('after fight', await pg.evaluate('()=>({lv:A.S.lv,gold:A.S.gold,hp:Math.round(A.S.hp)})'))
     # 연성 (화면)
     await pg.tap('#nav [data-s="alch"]'); await pg.wait_for_timeout(200)

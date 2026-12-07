@@ -335,6 +335,8 @@
     c.save(); c.translate(36, 22 + bob); c.scale(.52, .52); c.translate(-36, -36); ART._head(c, look, hair); c.restore();
     if (withWeapon && look.weapon && look.weapon.id) { c.save(); c.translate(54, 58 + bob); c.rotate(-.55); c.drawImage(ART.itemCanvas(look.weapon.id, 128), -13, -30, 40, 40); c.restore(); }
   };
+  // 3D 얼굴용: 눈·입만 투명 바탕에 (128x128)
+  ART.faceCanvas = kind => ART.cached('fcv' + kind, () => ART.make(128, 128, c => { c.scale(4, 4); c.translate(-20, -24); c.save(); c.lineWidth = 2; face(c, kind || 'basic'); c.restore(); }));
   ART._head = function (c, look, hair) {
     const gc = v => v != null && v >= 0, bob = 0;
     c.beginPath(); c.ellipse(36, 36, 18, 19.5, 0, 0, 7); const sk = c.createRadialGradient(30, 29, 3, 36, 37, 22); sk.addColorStop(0, '#fff0e2'); sk.addColorStop(.6, SKIN); sk.addColorStop(1, SKIN2); fillStroke(c, sk, 2.6);
