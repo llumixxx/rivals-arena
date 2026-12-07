@@ -10,7 +10,7 @@
   const queue22 = []; // 호스트만 사용
   const plazaId = n => PREFIX + 'plaza-' + n;
   const emit = (...a) => A.emit(...a);
-  const profile = () => { const s = A.snapshot(); return { sid: N.sid, name: s.name, lv: s.lv, look: s.look, power: s.power, rating: s.rating }; };
+  const profile = () => { const s = A.snapshot(); return { sid: N.sid, name: s.name, lv: s.lv, look: s.look, power: s.power, rating: s.rating, title: s.title, tg: s.tg }; };
 
   N.available = () => typeof window.Peer === 'function';
   N.connect = function () {
@@ -87,6 +87,7 @@
     const now = performance.now(); if (k === lastPos || now - posT < 220) return; lastPos = k; posT = now;
     send({ t: 'pos', map, x: x | 0, y: y | 0, dir, mv: mv ? 1 : 0 });
   };
+  N.fame = e => send({ t: 'fame', list: [e] });
   N.queue22 = (on, members, fill) => send({ t: 'q22', on, members, fill });
 
   /* ---------- 호스트 ---------- */
@@ -102,6 +103,7 @@
       case 'news': hostBroadcast({ t: 'news', s: d.s }); break;
       case 'dm': hostTo(d.to, { t: 'dm', from, name: p ? p.name : '?', d: d.d }); break;
       case 'q22': host22(from, d); break;
+      case 'fame': { const added = A.mergeFame(d.list), out = d.sync ? added : d.list; if (out.length) hostBroadcast({ t: 'fame', list: out, live: !d.sync }); if (d.sync) hostTo(from, { t: 'fame', list: A.fameList().slice(0, 150) }); break; }
     }
   }
   setInterval(() => { if (N.isHost && N.state === 'on' && posDirty) { posDirty = false; hostBroadcast({ t: 'pos', list: [...N.players.values()].map(p => [p.sid, p.map, p.x, p.y, p.dir, p.mv]) }); } }, 250);
@@ -135,7 +137,7 @@
   }
   function aiSnap(base) {
     const k = .8 + Math.random() * .35, name = '[AI] ' + A.nick();
-    return { sid: '#ai' + Math.random().toString(36).slice(2, 6), snap: { id: 'ai', name, lv: base.lv, look: { g: Math.random() < .5 ? 'm' : 'f', hair: '#5a3a20', armor: Math.floor(Math.random() * 5), weapon: { cat: A.CATS[Math.floor(Math.random() * 14)].key, grade: Math.floor(Math.random() * 5) } }, atk: Math.round(base.atk * k), def: Math.round(base.def * k), hp: Math.round(base.hp * k), spd: base.spd, sk: {}, power: Math.round(base.power * k), ai: true } };
+    return { sid: '#ai' + Math.random().toString(36).slice(2, 6), snap: { id: 'ai', name, lv: base.lv, look: { g: Math.random() < .5 ? 'm' : 'f', hair: '#5a3a20', armor: Math.floor(Math.random() * 5), weapon: { id: A.CATS[Math.floor(Math.random() * 14)].key + '_' + Math.floor(Math.random() * 5) + '_' + Math.floor(Math.random() * 8) }, face: 'cool' }, atk: Math.round(base.atk * k), def: Math.round(base.def * k), hp: Math.round(base.hp * k), spd: base.spd, sk: {}, power: Math.round(base.power * k), ai: true } };
   }
 
 
@@ -150,7 +152,7 @@
   /* ---------- 받기 ---------- */
   function clientHandle(d) {
     switch (d.t) {
-      case 'welcome': N.state = 'on'; N.players.clear(); d.roster.forEach(p => N.players.set(p.sid, p)); emit('net'); emit('roster'); N.prof(); break;
+      case 'welcome': N.state = 'on'; N.players.clear(); d.roster.forEach(p => N.players.set(p.sid, p)); emit('net'); emit('roster'); N.prof(); send({ t: 'fame', list: A.fameList().slice(0, 100), sync: true }); break;
       case 'roster': { const old = N.players; N.players = new Map(); d.list.forEach(p => { const o = old.get(p.sid); N.players.set(p.sid, Object.assign(o || {}, p)); }); emit('roster'); break; }
       case 'pos': d.list.forEach(([sid, map, x, y, dir, mv]) => { const p = N.players.get(sid); if (p) Object.assign(p, { map, x, y, dir, mv, posT: performance.now() }); }); break;
       case 'chat': { const p = N.players.get(d.from); if (p) { p.say = d.s; p.sayT = performance.now(); } emit('chat', d); break; }
@@ -158,6 +160,7 @@
       case 'news': emit('news', d.s); break;
       case 'dm': emit('dm', d.from, d.name, d.d); break;
       case 'q22': emit('q22', d.n); break;
+      case 'fame': { const added = A.mergeFame(d.list); if (added.length) emit('fame', added, !!d.live); break; }
     }
   }
   N.others = () => [...N.players.values()].filter(p => p.sid !== N.sid);

@@ -36,7 +36,17 @@ window.A = window.A || {};
     { name: '하늘섬', biome: 'sky', mons: [['그리핀', 'bat', '#e8c26a'], ['폭풍 정령', 'ghost', '#9bd7ff']],
       mats: [['구름 솜', 'cloth', 'wind', 'g'], ['천공 깃털', 'feather', 'wind', 'h'], ['하늘 나무', 'wood', 'wind', 'g'], ['번개 결정', 'gem', 'thunder', 'm'], ['오리하르콘', 'metal', 'thunder', 'm'], ['그리핀 발톱', 'bone', 'wind', 'h'], ['천사의 깃', 'feather', 'light', 'h'], ['별조각', 'gem', 'light', 'm'], ['폭풍 비늘', 'scale', 'thunder', 'h'], ['천공 정수', 'essence', 'wind', 'g']] },
     { name: '심연', biome: 'abyss', mons: [['공허의 망령', 'ghost', '#9a5ae8'], ['심연 마수', 'dragon', '#6a3a9a']],
-      mats: [['공허석', 'stone', 'dark', 'm'], ['암흑 물질', 'liquid', 'dark', 'g'], ['아다만티움', 'metal', 'dark', 'm'], ['심연 비늘', 'scale', 'dark', 'h'], ['영혼 조각', 'essence', 'dark', 'h'], ['시간의 모래', 'stone', 'light', 'g'], ['고대신 뼈', 'bone', '', 'h'], ['혼돈 결정', 'gem', 'dark', 'm'], ['블랙홀 핵', 'essence', 'dark', 'm'], ['심연 정수', 'essence', 'dark', 'g']] }
+      mats: [['공허석', 'stone', 'dark', 'm'], ['암흑 물질', 'liquid', 'dark', 'g'], ['아다만티움', 'metal', 'dark', 'm'], ['심연 비늘', 'scale', 'dark', 'h'], ['영혼 조각', 'essence', 'dark', 'h'], ['시간의 모래', 'stone', 'light', 'g'], ['고대신 뼈', 'bone', '', 'h'], ['혼돈 결정', 'gem', 'dark', 'm'], ['블랙홀 핵', 'essence', 'dark', 'm'], ['심연 정수', 'essence', 'dark', 'g']] },
+    { name: '버섯 왕국', biome: 'mushroom', mons: [['버섯돌이', 'mushroom', '#e0503c'], ['포자 요정', 'ghost', '#f5c6ff']],
+      mats: [['빨간 버섯갓', 'herb', '', 'g'], ['포자 가루', 'essence', 'poison', 'g'], ['균사 실', 'cloth', '', 'g'], ['버섯 기둥', 'wood', '', 'm'], ['이끼 돌', 'stone', 'earth', 'm'], ['버섯 즙', 'liquid', '', 'h'], ['독포자', 'herb', 'poison', 'h'], ['황금 버섯', 'gem', 'light', 'g'], ['버섯왕 왕관 조각', 'metal', 'light', 'm'], ['포자 정수', 'essence', 'earth', 'h']] },
+    { name: '해적 해변', biome: 'beach', mons: [['집게 게', 'crab', '#ff6a4a'], ['해적 해골', 'skeleton', '#efe6d0']],
+      mats: [['조개껍질', 'bone', '', 'g'], ['산호', 'gem', '', 'm'], ['해초', 'herb', '', 'g'], ['바닷물', 'liquid', 'ice', 'g'], ['돛천', 'cloth', 'wind', 'h'], ['난파선 목재', 'wood', '', 'm'], ['녹슨 닻', 'metal', '', 'm'], ['진주', 'gem', 'light', 'h'], ['해적 금화', 'metal', 'light', 'h'], ['바다 정수', 'essence', 'ice', 'm']] },
+    { name: '유령 성', biome: 'castle', mons: [['유령 기사', 'skeleton', '#b8c4d8'], ['흡혈 박쥐', 'bat', '#8a2a4a']],
+      mats: [['낡은 성벽돌', 'stone', '', 'm'], ['촛농', 'liquid', 'fire', 'g'], ['거미줄 천', 'cloth', '', 'g'], ['녹슨 갑옷 조각', 'metal', '', 'h'], ['해골', 'bone', 'dark', 'h'], ['검은 장미', 'herb', 'dark', 'g'], ['박쥐 가죽', 'leather', 'dark', 'h'], ['저주받은 보석', 'gem', 'dark', 'm'], ['유령의 눈물', 'liquid', 'dark', 'h'], ['망령 정수', 'essence', 'dark', 'g']] },
+    { name: '사탕 왕국', biome: 'candy', mons: [['젤리곰', 'slime', '#ff7ab8'], ['쿠키 병정', 'golem', '#d9a066']],
+      mats: [['설탕 결정', 'gem', 'light', 'm'], ['초콜릿 덩이', 'stone', '', 'm'], ['솜사탕', 'cloth', 'wind', 'g'], ['막대사탕', 'wood', '', 'g'], ['젤리', 'essence', '', 'h'], ['시럽', 'liquid', '', 'g'], ['민트잎', 'herb', 'ice', 'g'], ['무지개 사탕', 'gem', 'light', 'm'], ['황금 쿠키', 'metal', 'light', 'h'], ['달콤 정수', 'essence', 'light', 'h']] },
+    { name: '기계 공장', biome: 'factory', mons: [['고철 로봇', 'robot', '#9aa6b4'], ['전기 드론', 'bat', '#ffd23f']],
+      mats: [['톱니바퀴', 'metal', '', 'm'], ['볼트', 'metal', '', 'h'], ['기름', 'liquid', 'fire', 'g'], ['전선', 'cloth', 'thunder', 'h'], ['고무', 'leather', '', 'g'], ['배터리', 'essence', 'thunder', 'm'], ['회로판', 'gem', 'thunder', 'h'], ['강화 합금', 'metal', 'thunder', 'm'], ['에너지 코어', 'essence', 'thunder', 'h'], ['플라즈마 결정', 'gem', 'thunder', 'm']] }
   ];
   const MATS = [], MAT = {};
   MAPS.forEach((m, mi) => {
@@ -108,5 +118,25 @@ window.A = window.A || {};
   const NICK_A = ['별빛', '달빛', '검은', '하얀', '작은', '용감한', '졸린', '불꽃', '얼음', '번개', '초코', '딸기', '민트', '고독한', '배고픈', '황금', '푸른', '수상한'];
   const NICK_B = ['기사', '고양이', '늑대', '마법사', '토끼', '여우', '곰돌', '수호자', '방랑자', '궁수', '현자', '광부'];
 
-  Object.assign(A, { GRADES, GNAME, GCOL, GMULT, GCHANCE, SKILL_SLOTS, TAGN, ELN, ELCOL, TAGCOL, MAPS, MATS, MAT, BOSSES, ITEMS, ITEM, BYCAT, CATS, CAT, AFF, EQUIP_SLOTS, SKILLS, SKILL, NICK_A, NICK_B });
+
+  /* ---------- 표정 (상점에서 구매) ---------- */
+  const FACES = [
+    ['basic', '기본', 0], ['smile', '방긋', 300], ['wink', '윙크', 500], ['cat', '고양이 입', 700], ['tongue', '메롱', 800], ['sleepy', '졸린 눈', 800],
+    ['angry', '화난 얼굴', 1000], ['shock', '깜짝', 1000], ['smug', '거만', 1500], ['cry', '눈물', 1500], ['heart', '하트 눈', 3000], ['star', '반짝 눈', 3000],
+    ['cool', '선글라스', 5000], ['dizzy', '어질어질', 2000], ['rainbow', '무지개 눈', -1]
+  ].map(([id, name, price]) => ({ id, name, price }));
+  const FACE = {}; FACES.forEach(f => FACE[f.id] = f);
+  /* ---------- 칭호 ---------- */
+  const GTITLES = ['견습 연금술사', '초보 연금술사', '숙련된 연금술사', '노련한 연금술사', '영웅 연금술사', '전설의 연금술사', '신화의 연금술사', '초월의 연금술사', '절대 연금술사'];
+  const ATITLES = [
+    ['lv100', '백전노장', '레벨 100 달성', S => S.lv >= 100], ['lv500', '살아있는 전설', '레벨 500 달성', S => S.lv >= 500],
+    ['raid', '보스 사냥꾼', '레이드 보스 처치', S => Object.values(S.bossKills || {}).reduce((a, b) => a + b, 0) >= 1], ['raid10', '레이드 정복자', '레이드 10번 처치', S => Object.values(S.bossKills || {}).reduce((a, b) => a + b, 0) >= 10],
+    ['pvp10', '결투왕', '유저 결투 10승', S => S.pvpWin >= 10], ['gold', '황금 사냥꾼', '황금 몬스터 처치', S => (S.goldKills || 0) >= 1],
+    ['book100', '수집가', '도감 100종 발견', S => Object.keys(S.found).length >= 100], ['up20', '강화의 신', '+20 강화 성공', S => (S.maxUp || 0) >= 20],
+    ['chest50', '보물 사냥꾼', '보물상자 50개 열기', S => (S.chests || 0) >= 50], ['quest30', '성실한 모험가', '일일 퀘스트 30개 완료', S => (S.questDone || 0) >= 30]
+  ].map(([id, name, desc, test]) => ({ id, name, desc, test }));
+  /* ---------- 일일 퀘스트 ---------- */
+  const QUESTS = [['gather', '재료 {n}번 채집하기', [15, 25, 40]], ['kill', '몬스터 {n}마리 사냥', [10, 20, 30]], ['craft', '연금술 {n}번 하기', [5, 10, 20]], ['chest', '보물상자 {n}개 열기', [1, 2, 3]], ['map', '맵 {n}곳 다니기', [3, 5, 8]]];
+
+  Object.assign(A, { FACES, FACE, GTITLES, ATITLES, QUESTS, GRADES, GNAME, GCOL, GMULT, GCHANCE, SKILL_SLOTS, TAGN, ELN, ELCOL, TAGCOL, MAPS, MATS, MAT, BOSSES, ITEMS, ITEM, BYCAT, CATS, CAT, AFF, EQUIP_SLOTS, SKILLS, SKILL, NICK_A, NICK_B });
 })(window.A);

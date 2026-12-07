@@ -13,13 +13,13 @@ async def main():
     await pg.tap('[data-g="m"]'); await pg.fill('#nameIn','하랑'); await pg.tap('#startBtn'); await pg.wait_for_timeout(300); await pg.tap('#mbox [data-close]')
     # 채집 (화면 터치)
     for k in range(6):
-      pos=await pg.evaluate('''()=>{const W=A.World;const n=W.nodes.filter(n=>n.ready)[0]; if(!n) return null; const r=document.querySelector('#mapOv').getBoundingClientRect(); return [r.left+n.x/W.W*r.width, r.top+(n.y-6)/W.H*r.height]}''')
+      pos=await pg.evaluate('''()=>{const W=A.World;const n=W.nodes.filter(n=>n.ready)[0]; if(!n) return null; const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+n.x/W.W*r.width, r.top+(n.y-6)/W.H*r.height]}''')
       if not pos: break
       await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(3200)
     print('gathered', await pg.evaluate('()=>Object.entries(A.S.mats).map(([k,v])=>A.MAT[k].name+"="+v).join(", ")'))
     await pg.screenshot(path=SHOT+'p01_gather.png')
     # 맨손 전투
-    pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive); const r=document.querySelector('#mapOv').getBoundingClientRect(); return [r.left+m.x/W.W*r.width, r.top+(m.y-8)/W.H*r.height]}''')
+    pos=await pg.evaluate('''()=>{const W=A.World;const m=W.mons.find(m=>m.alive); const r=document.querySelector('#mapCv').getBoundingClientRect(); return [r.left+m.x/W.W*r.width, r.top+(m.y-8)/W.H*r.height]}''')
     await pg.mouse.click(pos[0],pos[1]); await pg.wait_for_timeout(1500); await pg.screenshot(path=SHOT+'p02_fight.png'); await pg.wait_for_timeout(8000)
     print('after fight', await pg.evaluate('()=>({lv:A.S.lv,gold:A.S.gold,hp:Math.round(A.S.hp)})'))
     # 연성 (화면)
@@ -29,7 +29,7 @@ async def main():
     if await pg.is_visible('#eqNow'): await pg.tap('#eqNow')
     else: await pg.tap('#mbox [data-close]')
     # 대량 연성: SSS 나올 때까지 (레벨 그대로)
-    r=await pg.evaluate('''()=>{for(const m of A.MATS) A.addMat(m.id,500); const c={}; let k=0, sss=null; while(k<6000){k++; const ids=A.MAPS[k%10].matIds; const l=[ids[k%7],ids[(k*3)%10],ids[(k*7)%10]]; const r=A.craft(l); const g=r.fail?'실패':A.GRADES[r.grade]; c[g]=(c[g]||0)+1; if(!r.fail&&r.grade===8&&!sss) sss=k;} return {lv:A.S.lv, c, firstSSS:sss}}''')
+    r=await pg.evaluate('''()=>{for(const m of A.MATS) A.addMat(m.id,500); const c={}; let k=0, sss=null; while(k<6000){k++; const ids=A.MAPS[k%15].matIds; const l=[ids[k%7],ids[(k*3)%10],ids[(k*7)%10]]; const r=A.craft(l); const g=r.fail?'실패':A.GRADES[r.grade]; c[g]=(c[g]||0)+1; if(!r.fail&&r.grade===8&&!sss) sss=k;} return {lv:A.S.lv, c, firstSSS:sss}}''')
     print('6000 crafts', r)
     await pg.evaluate('''()=>{const best={};A.S.items.forEach(i=>{const s=A.ITEM[i.id].slot; if(!best[s]||A.itemScore(i)>A.itemScore(best[s])) best[s]=i}); for(const s in best) A.equip(best[s].u)}''')
     await pg.tap('#nav [data-s="bag"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'p05_bag.png')
@@ -56,9 +56,9 @@ async def main():
     print('raid', (await pg.inner_text('#mbox'))[:90].replace('\n',' ')); await pg.screenshot(path=SHOT+'p13_raidres.png'); await pg.tap('#mbox [data-close]')
     await pg.tap('#nav [data-s="book"]'); await pg.tap('#bkg [data-g="8"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=SHOT+'p14_book.png')
     await pg.tap('#nav [data-s="explore"]')
-    for i in range(10):
+    for i in range(15):
       await pg.tap('#mapNext'); await pg.wait_for_timeout(350)
-      if i in (1,4,5,6,8): await pg.screenshot(path=SHOT+f'p15_map{(i+1)%10}.png')
+      if i in (1,5,8,9,10,11,12,13): await pg.screenshot(path=SHOT+f'p15_map{(i+1)%15}.png')
     before=await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map,lv:A.S.lv})'); await pg.wait_for_timeout(500); await pg.reload(); await pg.wait_for_timeout(800)
     after=await pg.evaluate('()=>({n:A.S.items.length,g:A.S.gold,map:A.S.map,lv:A.S.lv})'); print('persist', before==after, after)
     print('ERRORS', errs[:12]); await b.close()

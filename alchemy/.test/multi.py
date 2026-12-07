@@ -37,6 +37,9 @@ async def main():
     ra=await A.inner_text('#bRes'); rb=await B.inner_text('#bRes'); print('duel A:',ra.split('\n')[0],'| B:',rb.split('\n')[0])
     await A.tap('#bRes button'); await B.tap('#bRes button')
     # 거래: A가 장비 1개 + 골드, B는 재료
+    await A.evaluate('()=>{const id=A.BYCAT.sword[8][0];const inst={u:A.S.uid++,id,p:999,up:0,el:"",s:[],boss:0,by:A.S.name};A.S.items.push(inst);A.emit("bigcraft",inst)}')
+    ok=await waitfor(B,'()=>A.fameList().some(e=>e.g===8&&e.name==="하랑") && document.querySelector("#notice").className.includes("show")'); print('B got SSS notice+fame',ok, (await B.inner_text('#notice'))[:50].replace('\n',' '))
+    await B.screenshot(path='/home/claude/alchemy2/.test/m06_notice_B.png')
     await A.evaluate('()=>{for(let i=0;i<3;i++)A.craft(["m0_0","m0_1","m0_2"].filter(id=>A.S.mats[id]>0).length==3?["m0_0","m0_1"]:["m0_0","m0_1"]);}')
     nA=await A.evaluate('()=>A.S.items.length'); itemA=await A.evaluate('()=>A.S.items[0].id'); print('A items before',nA, itemA)
     await A.tap('#nav [data-s="online"]'); await A.wait_for_timeout(200); await A.tap('[data-trade]'); ok=await waitfor(B,'()=>!!document.querySelector("#trYes")'); await B.tap('#trYes')

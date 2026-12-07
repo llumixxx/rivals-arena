@@ -16,10 +16,10 @@
     v: 2, name, gender, hair: gender === 'f' ? '#7a3f1f' : '#3a2a20', lv: 1, exp: 0, gold: 500,
     mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
     found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
-    redeemed: [], uid: 1, hp: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
+    redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
   });
   A.S = null;
-  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) A.S = s; } catch (e) { } return A.S; };
+  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) A.S = Object.assign(A.newSave(s.name, s.gender), s); } catch (e) { } return A.S; };
   let saveT = null;
   A.save = now => { if (!A.S) return; const w = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(A.S)); } catch (e) { } }; if (now) w(); else { clearTimeout(saveT); saveT = setTimeout(w, 300); } };
   A.wipe = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } A.S = null; };
@@ -74,10 +74,11 @@
   A.lookOf = function (S, eq) {
     const g = s => eq[s] ? A.ITEM[eq[s].id].grade : -1;
     const w = eq.weapon ? A.ITEM[eq.weapon.id] : null;
-    return { g: S.gender, hair: S.hair, armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { cat: w.cat, grade: w.grade } : null };
+    let maxg = -1; for (const k in eq) maxg = Math.max(maxg, A.ITEM[eq[k].id].grade);
+    return { g: S.gender, hair: S.hair, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
   };
   A.myLook = () => A.lookOf(A.S, A.equipped());
-  A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating }; };
+  A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating, title: A.titleOf(), tg: A.titleGrade() }; };
 
   /* ---------- 연금술: 등급은 오직 운 ---------- */
   A.recipeKey = list => { const c = {}; list.forEach(id => c[id] = (c[id] || 0) + 1); return Object.keys(c).sort().map(k => k + '*' + c[k]).join('|'); };
@@ -96,7 +97,7 @@
     for (const id of list) { S.mats[id]--; if (S.mats[id] <= 0) delete S.mats[id]; }
     S.crafts++;
     const rec = S.recipes[key] || (S.recipes[key] = { n: 0, best: null, fail: 0 }); rec.n++;
-    if (rand() < .05) { A.addMat('x0', 1); rec.fail++; const exp = A.gainExp(5 + list.length * 2); A.save(); return { fail: true, exp }; }
+    if (rand() < .05) { A.addMat('x0', 1); rec.fail++; A.quest('craft'); const exp = A.gainExp(5 + list.length * 2); A.save(); return { fail: true, exp }; }
     const grade = A.rollGrade(st.sk.alch), cat = A.pickCat(list);
     const id = A.BYCAT[cat][grade][Math.floor(rand() * A.BYCAT[cat][grade].length)];
     const boss = Math.min(2, list.filter(x => A.MAT[x].boss).length);
@@ -107,11 +108,59 @@
     const isNew = !S.found[id]; S.found[id] = (S.found[id] || 0) + 1;
     if (!rec.best || A.ITEM[rec.best].grade < grade) rec.best = id;
     if (grade > S.best) S.best = grade;
+    A.quest('craft');
     const exp = A.gainExp((grade + 1) * (grade + 1) * 6 + list.length * 3 + A.needExp(S.lv) * .012);
     A.save();
     if (grade >= 6) A.emit('bigcraft', inst);
     return { inst, isNew, exp, grade };
   };
+
+
+  /* ---------- 칭호 ---------- */
+  A.gradeTitle = g => g >= 0 ? A.GTITLES[g] : '새내기 연금술사';
+  A.titles = function () {
+    const S = A.S, out = [{ id: 'auto', name: A.gradeTitle(S.best), desc: '가장 높은 연성 등급에 따라 바뀌어요', ok: true, g: S.best }];
+    A.GTITLES.forEach((n, g) => out.push({ id: 'g' + g, name: n, desc: A.GRADES[g] + '급 이상 연성 성공', ok: S.best >= g, g }));
+    A.ATITLES.forEach(t => out.push({ id: t.id, name: t.name, desc: t.desc, ok: !!t.test(S), g: -2 }));
+    return out;
+  };
+  A.titleOf = function () { const S = A.S; if (!S) return ''; const t = S.title && A.titles().find(x => x.id === S.title && x.ok); return t ? t.name : A.gradeTitle(S.best); };
+  A.titleGrade = function () { const S = A.S; if (!S) return -1; const t = S.title && A.titles().find(x => x.id === S.title && x.ok); return t ? t.g : S.best; };
+
+  /* ---------- 일일 퀘스트 ---------- */
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  A.daily = function () {
+    const S = A.S, t = today();
+    if (!S.daily || S.daily.day !== t) {
+      const pool = A.QUESTS.slice().sort(() => rand() - .5).slice(0, 3);
+      S.daily = { day: t, maps: [], q: pool.map(([type, text, ns]) => { const lv = Math.floor(rand() * 3), n = ns[lv]; return { type, text: text.replace('{n}', n), n, p: 0, done: false, gold: Math.round((200 + S.lv * 25) * (lv + 1)), rune: lv + 1 }; }) };
+      A.save();
+    }
+    return S.daily;
+  };
+  A.quest = function (type, mapIdx) {
+    if (!A.S) return; const d = A.daily();
+    if (type === 'map') { if (d.maps.includes(mapIdx)) return; d.maps.push(mapIdx); }
+    d.q.forEach(q => { if (q.type === type && !q.done && q.p < q.n) { q.p++; if (q.p >= q.n) A.emit('questready', q); } });
+  };
+  A.claimQuest = function (i) {
+    const d = A.daily(), q = d.q[i]; if (!q || q.done || q.p < q.n) return null;
+    q.done = true; A.S.gold += q.gold; A.S.cons.rune = (A.S.cons.rune || 0) + q.rune; A.S.questDone = (A.S.questDone || 0) + 1;
+    let face = null; if (rand() < .25) { const pool = A.FACES.filter(f => !A.S.faces.includes(f.id) && f.id !== 'basic'); if (pool.length) { face = pool[Math.floor(rand() * pool.length)]; A.S.faces.push(face.id); } }
+    A.save(); return { gold: q.gold, rune: q.rune, face };
+  };
+
+  /* ---------- 명예의 전당 (S급 이상) ---------- */
+  const FAME_KEY = 'alchemy-fame-v1';
+  let fame = []; try { fame = JSON.parse(localStorage.getItem(FAME_KEY) || '[]'); } catch (e) { fame = []; }
+  A.fameList = () => fame;
+  A.mergeFame = function (list) {
+    const have = new Set(fame.map(e => e.id)), added = [];
+    (list || []).forEach(e => { if (e && e.id && !have.has(e.id) && A.ITEM[e.item] && e.g >= 6 && e.g <= 8) { have.add(e.id); fame.push(e); added.push(e); } });
+    if (added.length) { fame.sort((a, b) => b.g - a.g || a.t - b.t); if (fame.length > 300) fame.length = 300; try { localStorage.setItem(FAME_KEY, JSON.stringify(fame)); } catch (e) { } }
+    return added;
+  };
+  A.makeFame = inst => ({ id: A.S.pid + '-' + inst.u + '-' + Date.now().toString(36), name: A.S.name, title: A.titleOf(), g: A.ITEM[inst.id].grade, item: inst.id, t: Date.now() });
 
   /* ---------- 강화 (+1 ~ +30) ---------- */
   A.enhanceInfo = function (inst) {
@@ -128,7 +177,7 @@
     if (S.gold < info.gold) return { err: '골드가 부족해요' };
     const mats = A.matsForEnhance(info.mats); if (!mats) return { err: `재료가 ${info.mats}개 필요해요` };
     S.gold -= info.gold; mats.forEach(id => { S.mats[id]--; if (!S.mats[id]) delete S.mats[id]; });
-    const ok = rand() < info.rate; if (ok) inst.up = (inst.up || 0) + 1;
+    const ok = rand() < info.rate; if (ok) { inst.up = (inst.up || 0) + 1; S.maxUp = Math.max(S.maxUp || 0, inst.up); }
     A.invalidate(); A.save(); return { ok, mats };
   };
 
