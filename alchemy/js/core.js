@@ -236,7 +236,7 @@
   A.matPrice = m => m.boss ? 20000 : m.junk ? 2 : m.rare ? 60 : 15;
 
   /* ---------- 몬스터: 맵 상관없이 내 레벨에 맞춤 ---------- */
-  A.refPlayer = function (L) { const P = 30 * A.GMULT[2] * 1.15 * (1 + .2 * Math.min(A.MAXUP, L / 30)) * clamp((L - 1) / 12, 0, 1); return { atk: 10 + 2 * L + P * 1.6, def: 4 + L + P * 1.3, hp: 150 + 12 * L + P * 6 }; };
+  A.refPlayer = function (L) { const P = 30 * A.GMULT[2] * 1.15 * (1 + .2 * Math.min(A.MAXUP, L / 30)) * clamp((L - 2) / 30, 0, 1); return { atk: 10 + 2 * L + P * 1.6, def: 4 + L + P * 1.3, hp: 150 + 12 * L + P * 6 }; };
   A.monStats = function (m) { const r = A.refPlayer(m); return { hp: Math.round(r.atk * 4), atk: Math.round(r.hp / 15 + r.def * .6), def: Math.round(r.atk * .1), spd: .8 }; };
   A.monExp = m => Math.ceil(A.needExp(m) / 15);
   A.monGold = m => Math.round(5 + m * 2 + Math.pow(m, 1.4) * .3);

@@ -60,7 +60,7 @@
     if (gc(look.helm)) { P.push(['helm_' + HELMS[look.helm], 'metal', METAL[look.helm]]); if (look.helm >= 7) P.push(['hacc_plumage', 'cloth', look.helm === 8 ? 'purple' : 'red']); }
     else { P.push(['hair_' + g + ((look.hs || 0) % 6), 'hair', look.hair || 'dark_brown']); if (look.hat && look.hat.kind === 'wizard') P.push(['wizard']); }
     if (gc(look.shield)) P.push([look.shield >= 6 ? 'shield_heater' : look.shield >= 3 ? 'shield_kite' : 'shield_round', 'metal', METAL[look.shield]]);
-    if (look.weapon && look.weapon.id && A.ITEM && A.ITEM[look.weapon.id]) { const it = A.ITEM[look.weapon.id], list = WEAP[it.cat] || ['arming'], v = (+look.weapon.id.split('_')[2] || 0); if (list.length) { const wk = it.grade >= 6 && list.length > 1 ? list[list.length - 1] : list[v % list.length]; P.push(['w_' + wk, 'metal', METAL[it.grade]]); } }
+    if (look.weapon && look.weapon.id && A.ITEM && A.ITEM[look.weapon.id]) { const it = A.ITEM[look.weapon.id], list = WEAP[it.cat] || ['arming'], v = (+look.weapon.id.split('_')[2] || 0); if (list.length) { const wk = it.grade >= 6 && list.length > 1 ? list[list.length - 1] : list[v % list.length]; P.push(['w_' + wk, 'metal', METAL[it.grade], it.grade]); } }
     return P;
   };
   // 한 동작 전체 시트 조립 (방향 4줄 × 프레임), 칸 크기는 가장 큰 조각에 맞춤
@@ -69,10 +69,13 @@
     const key = JSON.stringify(look) + anim; let s = sheetCache.get(key); if (s) return s;
     if (!L.ready) return null;
     const n = D.fc[anim], rows = anim === 'hurt' ? 1 : 4, parts = [];
-    L.parts(look).forEach(([k, mat, col]) => { const def = D.L[k]; if (!def) return; def.layers.forEach((ly, i) => { const im = imgs[k + '|' + i + '|' + anim]; if (!im || !ly.img[anim] || ![64, 128, 192].includes(ly.img[anim][1])) return; parts.push({ z: ly.z, im: recolor(im, mat || def.mat, col), fs: ly.img[anim][1] }); }); });
+    L.parts(look).forEach(([k, mat, col, glow]) => { const def = D.L[k]; if (!def) return; def.layers.forEach((ly, i) => { const im = imgs[k + '|' + i + '|' + anim]; if (!im || !ly.img[anim] || ![64, 128, 192].includes(ly.img[anim][1])) return; parts.push({ z: ly.z, im: recolor(im, mat || def.mat, col), fs: ly.img[anim][1], glow }); }); });
     parts.sort((a, b) => a.z - b.z);
     const F = Math.max(64, ...parts.map(p => p.fs)); const c = document.createElement('canvas'); c.width = F * n; c.height = F * rows; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    for (const p of parts) { const o = (F - p.fs) / 2; for (let r = 0; r < rows; r++) for (let f = 0; f < n; f++) x.drawImage(p.im, f * p.fs, r * p.fs, p.fs, p.fs, f * F + o, r * F + o, p.fs, p.fs); }
+    // 무기는 등급만큼 빛나게 (B 파랑 · A 보라 · S 빨강 · SS 금 · SSS 분홍+하늘 두 겹)
+    const GC = [null, null, null, '#4aa8ff', '#c06bff', '#ff9a3c', '#ff3d5a', '#ffd23f', '#ff6af0'];
+    for (const p of parts) { const o = (F - p.fs) / 2, gl = p.glow != null && p.glow >= 3; const pass = gl ? (p.glow === 8 ? [['#5ae0ff', 7], ['#ff6af0', 5], [null]] : [[GC[p.glow], 2 + p.glow * .8], [null]]) : [[null]];
+      for (const [gcol, blur] of pass) { x.save(); if (gcol) { x.shadowColor = gcol; x.shadowBlur = blur; } for (let r = 0; r < rows; r++) for (let f = 0; f < n; f++) x.drawImage(p.im, f * p.fs, r * p.fs, p.fs, p.fs, f * F + o, r * F + o, p.fs, p.fs); x.restore(); } }
     s = { c, F, n, rows }; if (sheetCache.size > 160) sheetCache.delete(sheetCache.keys().next().value); sheetCache.set(key, s); return s;
   };
   // 그리기: (x, y) = 발밑. dir 0위 1왼 2아래 3오른. scale 배율

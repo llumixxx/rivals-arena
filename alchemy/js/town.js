@@ -4,16 +4,17 @@
   const $ = A.$, esc = A.esc, fmt = A.fmt, rand = Math.random, PX = A.PX;
   let sub = null, subArg = null, raidState = null;
   const el = () => $('#scr-town');
-  const NPC = {
-    shop: ['상인 보리', { g: 'm', hair: '#7a4a22', face: 'smile', cloth: '#4f8a3c', hat: { kind: 'cap', color: '#c0392b' } }],
-    smith: ['대장장이 우르크', { g: 'm', hair: '#2a1a10', cloth: '#6b4a2b', helm: 3 }],
-    enchant: ['마법부여사 에르나', { g: 'f', hair: '#c9b0ff', face: 'wink', cloth: '#6a3ad0', hat: { kind: 'wizard', color: '#4a2aa0' } }],
-    raid: ['파수꾼 가론', { g: 'm', hair: '#3a2a20', face: 'angry', armor: 4, helm: 4, shield: 3, weapon: { id: 'spear_3_0' } }],
-    guild: ['길드장 미나', { g: 'f', hair: '#e0b04a', face: 'smile', cloth: '#3a7bd5', hat: { kind: 'cap', color: '#2a5aa5' } }],
-    fame: ['기록관 오웬', { g: 'm', hair: '#d8d8d8', face: 'smug', cloth: '#7a2a3a', hat: { kind: 'wizard', color: '#b8862b' } }],
-    arena: ['수련관 레오', { g: 'm', hair: '#c0392b', cloth: '#b8322a', hat: { kind: 'band', color: '#ffd23f' } }]
+  const NPC = A.NPC = {
+    shop: ['상인 보리', { g: 'm', hair: 'chestnut', hs: 3, face: 'smile', cloth: 'forest' }],
+    smith: ['대장장이 우르크', { g: 'm', hair: 'black', hs: 1, face: 'angry', armor: 0, gloves: 2, weapon: { id: 'hammer_2_0' } }],
+    enchant: ['마법부여사 에르나', { g: 'f', hair: 'purple', hs: 3, face: 'happy2', cloth: 'purple', hat: { kind: 'wizard' }, weapon: { id: 'staff_5_1' } }],
+    raid: ['파수꾼 가론', { g: 'm', hair: 'dark_brown', face: 'angry', armor: 4, helm: 4, boots: 4, shield: 3, weapon: { id: 'spear_3_0' } }],
+    guild: ['길드장 미나', { g: 'f', hair: 'blonde', hs: 0, face: 'smile', cloth: 'blue' }],
+    fame: ['기록관 오웬', { g: 'm', hair: 'white', hs: 5, face: 'smug', cloth: 'maroon', hat: { kind: 'wizard' } }],
+    arena: ['수련관 레오', { g: 'm', hair: 'redhead', hs: 0, armor: 2, boots: 1, weapon: { id: 'sword_2_0' } }]
   };
-  A.openTown = (s, arg) => { sub = s; subArg = arg; A.show('town'); };
+  let fromWorld = false;
+  A.openTown = (s, arg, fw) => { sub = s; subArg = arg; fromWorld = !!fw; A.show('town'); };
   A.renderTown = function () {
     if (sub === 'fame') { sub = null; A.renderTown(); return A.openFame(); }
     if (sub) return ({ shop, smith, enchant, raid, arena, guild })[sub]();
@@ -22,7 +23,7 @@
     el().querySelectorAll('[data-k]').forEach(b => b.onclick = () => { A.audio('tap'); sub = b.dataset.k; subArg = null; A.renderTown(); el().scrollTop = 0; });
   };
   const head = (k, text) => `<button class="btn" id="tBack" style="margin-bottom:6px">← 마을</button><div class="win row" style="flex-wrap:nowrap;align-items:flex-start"><img class="px" src="${PX.charURL(NPC[k][1])}" width="48" height="72" alt=""><div style="flex:1"><b>${NPC[k][0]}</b><div class="say">${text}</div></div></div>`;
-  const bindBack = () => { $('#tBack').onclick = () => { if (raidState && raidState.live) return A.toast('레이드 중에는 나갈 수 없어요'); sub = null; A.renderTown(); }; };
+  const bindBack = () => { const b = $('#tBack'); if (fromWorld) b.textContent = '← 맵으로'; b.onclick = () => { if (raidState && raidState.live) return A.toast('레이드 중에는 나갈 수 없어요'); sub = null; if (fromWorld) { fromWorld = false; A.renderTown(); return A.show('explore'); } A.renderTown(); }; };
   const pickGrid = (items, selU) => `<div class="igrid" id="pick">${items.map(i => `<button class="icell ${A.isEquipped(i.u) ? 'eq' : ''}" data-u="${i.u}" ${selU === i.u ? 'style="outline:3px solid var(--gold)"' : ''}>${A.icon(i)}${i.up ? `<span class="up">+${i.up}</span>` : ''}<span class="lbl">${esc(A.ITEM[i.id].name)}</span></button>`).join('') || '<p class="muted">장비가 없어요. 연금술로 만들어요!</p>'}</div>`;
   const sorted = () => A.S.items.slice().sort((a, b) => (A.isEquipped(b.u) - A.isEquipped(a.u)) || A.ITEM[b.id].grade - A.ITEM[a.id].grade);
 

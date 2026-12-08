@@ -13,7 +13,7 @@ async def main():
     await pg.tap('[data-g="m"]'); await pg.fill('#nameIn','하랑'); await pg.tap('#startBtn'); await pg.wait_for_timeout(300); await pg.tap('#mbox [data-close]')
     # 채집 (화면 터치)
     for k in range(6):
-      pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();const vis=n=>{const p=W.toClient(n.x,n.y,8);return p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10?p:null};for(const n of W.nodes.filter(n=>n.ready)){const p=vis(n);if(p)return p}return null}''')
+      pos=await pg.evaluate('''()=>{const W=A.World;const r=document.querySelector('#mapCv').getBoundingClientRect();const vis=n=>{const p=W.toClient(n.x,n.y,8);return p[0]>r.left+10&&p[0]<r.right-10&&p[1]>r.top+10&&p[1]<r.bottom-10?p:null};for(const n of W.nodes.filter(n=>n.ready)){const p=vis(n);if(p)return p}const n=W.nodes.find(n=>n.ready);W.hero.x=n.x+40;W.hero.y=n.y+40;W.hero.tx=W.hero.x;W.hero.ty=W.hero.y;W.cam.x=Math.max(0,n.x-180);W.cam.y=Math.max(0,n.y-260);return vis(n)}''')
       if not pos: break
       await pg.mouse.click(pos[0],pos[1])
       for _ in range(40):

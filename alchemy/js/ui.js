@@ -63,7 +63,7 @@
     A.invalidate(); if (A.S.hp == null) A.S.hp = A.stat().hp;
     renderNav();
     if (A.S.autoEq !== false) A.autoEquipAll();
-    A.World.init($('#mapCv')); A.World.enter(A.S.map || 0);
+    A.World.init($('#mapCv')); A.World.enter(A.S.map || 0); buildHud();
     show('explore'); refreshTop(); setInterval(tick1s, 1000);
     if (A.Net.available()) A.Net.connect(); else A.emit('net');
   }
@@ -121,12 +121,32 @@
   /* ---------- 탐험 ---------- */
   function renderMapHead() {
     const mi = A.World.mi, M = A.MAPS[mi];
-    $('#mapName').textContent = M.name; $('#mapInfo').textContent = `${mi + 1} / ${A.MAPS.length}`;
+    $('#mapName').textContent = M.name; const LV = A.mapLv(mi); $('#mapInfo').innerHTML = `${mi + 1} / ${A.MAPS.length} · <span style="color:${LV[0] > A.S.lv + 10 ? '#ff8a8a' : '#a8ffb0'}">몬스터 Lv ${LV[0]}~${LV[1]}</span>`; $('#goTown').style.display = mi === 0 ? 'none' : '';
     $('#mapDots').innerHTML = A.MAPS.map((m, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('');
   }
   A.on('mapchange', () => { if (cur === 'explore') renderMapHead(); });
   const moveMap = d => { const ni = (A.World.mi + d + A.MAPS.length) % A.MAPS.length; A.World.enter(ni, d > 0 ? 'left' : 'right'); A.audio('tap'); A.toast(A.MAPS[ni].name); };
   $('#mapPrev').onclick = () => moveMap(-1); $('#mapNext').onclick = () => moveMap(1);
+  // 맵 위 버튼: 물약·자동 물약·스킬
+  const iconIdx = rx => { const n = window.TILES.iconNames, i = n.findIndex(x => rx.test(x)); return i < 0 ? 0 : i; };
+  const iconImg = rx => { const c = document.createElement('canvas'); c.width = c.height = 32; A.SPR.drawIcon(c.getContext('2d'), iconIdx(rx), 0, 0, 32); return c.toDataURL(); };
+  function buildHud() {
+    $('#hPot1 i').style.backgroundImage = `url(${iconImg(/^PotionRed|^Potion/)})`; $('#hPot2 i').style.backgroundImage = `url(${iconImg(/^PotionPurple|^PotionBlue|^Potion/)})`;
+    const IC = [/^SwordFlaming|^SwordMagical/, /^AxeBattle|^Axe/, /^LightOrb|^Light|^Glyph/, /^Skull|^HelmHorned|^Axe/];
+    $('#hSk').innerHTML = A.World.SKILLS.map((k2, i) => `<button class="hb sk" data-sk="${i}" aria-label="${k2.name}"><i style="background-image:url(${iconImg(IC[i])})"></i><span class="cdv"></span><em>${k2.name}</em><u>Lv${k2.lv}</u></button>`).join('');
+    $('#hSk').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { A.World.useSkill(+b.dataset.sk); A.emit('hud'); } };
+    $('#hPot1').onclick = () => { if (!A.World.potion('pot1')) A.toast('작은 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
+    $('#hPot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
+    $('#hAuto').onclick = () => { A.S.autoPot = !A.S.autoPot; A.save(); A.toast(A.S.autoPot ? '체력이 35% 아래로 떨어지면 물약을 자동으로 마셔요' : '자동 물약을 껐어요'); A.emit('hud'); };
+    $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); A.World.enter(0); A.toast('시작의 마을로 돌아왔어요'); };
+  }
+  A.on('hud', () => {
+    if (cur !== 'explore') return; const S = A.S;
+    $('#hPot1 b').textContent = S.cons.pot1 || 0; $('#hPot2 b').textContent = S.cons.pot2 || 0; $('#hAuto').classList.toggle('on', !!S.autoPot);
+    document.querySelectorAll('#hSk [data-sk]').forEach(b => { const k2 = A.World.SKILLS[+b.dataset.sk], cd = A.World.cd[k2.id] || 0; b.classList.toggle('lock', S.lv < k2.lv); b.style.setProperty('--p', (cd / k2.cd * 100) + '%'); b.querySelector('.cdv').textContent = cd > 0 ? Math.ceil(cd) : ''; });
+    const st = A.stat(), hp = S.hp == null ? st.hp : S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp);
+  });
+  A.on('autopot', () => A.toast('자동 물약을 마셨어요'));
   $('#pot1').onclick = () => { if (!A.World.potion('pot1')) A.toast('작은 물약이 없어요. 상점에서 사요'); else tick1s(); };
   $('#pot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else tick1s(); };
   const feed = [];

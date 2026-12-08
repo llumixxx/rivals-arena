@@ -35,12 +35,17 @@
   const MPOOL = {}; for (const t in MATRX) MPOOL[t] = NAMES.filter(n => MATRX[t].test(n));
   SP.matIconOf = m => { const p = MPOOL[m.tag] || MPOOL.stone; let h = 0; for (const ch of m.id) h = (h * 31 + ch.charCodeAt(0)) | 0; return IDX[p[Math.abs(h) % p.length]]; };
   SP.drawIcon = function (c, idx, x, y, s) { const im = SP.img.icons, col = TD.iconCols; c.imageSmoothingEnabled = false; c.drawImage(im, (idx % col) * 32, Math.floor(idx / col) * 32, 32, 32, x, y, s, s); };
-  const iconCanvas = (idx, glow) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; if (glow) { x.shadowColor = glow; x.shadowBlur = 10; } SP.drawIcon(x, idx, 8, 8, 80); if (glow) { x.shadowBlur = 0; SP.drawIcon(x, idx, 8, 8, 80); } return c; };
-  const GLOW = g => g === 8 ? '#ff8af0' : g === 7 ? '#ffd23f' : g === 6 ? '#ff4d6d' : null;
+  const iconCanvas = (idx, glow, g = 0) => { const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    if (g >= 5) { const G = x.createRadialGradient(48, 48, 4, 48, 48, 48); G.addColorStop(0, (glow || '#fff') + '66'); G.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = G; x.fillRect(0, 0, 96, 96); }
+    if (glow) { x.shadowColor = glow; x.shadowBlur = 6 + g * 1.6; SP.drawIcon(x, idx, 8, 8, 80); if (g >= 8) { x.shadowColor = '#5ae0ff'; SP.drawIcon(x, idx, 8, 8, 80); } x.shadowBlur = 0; }
+    SP.drawIcon(x, idx, 8, 8, 80);
+    if (g >= 6) { const st = (sx, sy, r, col) => ART.star(x, sx, sy, r, col); st(20, 18, 6, '#fff'); st(78, 30, 4, glow); if (g >= 7) st(70, 80, 5, '#fff6c0'); if (g >= 8) { st(22, 74, 5, '#9af0ff'); st(50, 10, 4, '#ff9af8'); } }
+    return c; };
+  const GLOW = g => [null, null, null, '#4aa8ff', '#c06bff', '#ff9a3c', '#ff4d6d', '#ffd23f', '#ff8af0'][g] || null;
   const old = { itemURL: ART.itemURL, matURL: ART.matURL, charURL: ART.charURL, faceURL: ART.faceURL, bossURL: ART.bossURL, itemCanvas: ART.itemCanvas };
   const uCache = {};
-  ART.itemURL = id => { if (!SP.ready) return old.itemURL(id); const k = 'i' + id; if (uCache[k]) return uCache[k]; return uCache[k] = iconCanvas(SP.iconOf(id), GLOW((A.ITEM[id] || {}).grade)).toDataURL(); };
-  ART.itemCanvas = (id, size) => SP.ready ? iconCanvas(SP.iconOf(id), GLOW((A.ITEM[id] || {}).grade)) : old.itemCanvas(id, size);
+  ART.itemURL = id => { if (!SP.ready) return old.itemURL(id); const k = 'i' + id; if (uCache[k]) return uCache[k]; return uCache[k] = iconCanvas(SP.iconOf(id), GLOW((A.ITEM[id] || {}).grade), (A.ITEM[id] || {}).grade).toDataURL(); };
+  ART.itemCanvas = (id, size) => SP.ready ? iconCanvas(SP.iconOf(id), GLOW((A.ITEM[id] || {}).grade), (A.ITEM[id] || {}).grade) : old.itemCanvas(id, size);
   ART.matURL = m => { if (!SP.ready || m.boss) return old.matURL(m); const k = 'm' + m.id; if (uCache[k]) return uCache[k]; return uCache[k] = iconCanvas(SP.matIconOf(m), m.rare ? '#ffd23f' : null).toDataURL(); };
   // 캐릭터: LPC 정면 그림
   const fixLook = look => { const l = Object.assign({}, look); if (l.hair && l.hair[0] === '#') l.hair = SP.hairName(l.hair); return l; };
