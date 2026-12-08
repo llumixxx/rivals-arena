@@ -62,7 +62,7 @@
   ];
   const DECO = [['lpc-well', 0, 0, 64, 64, 870, 1540], ['barrel', 0, 0, 32, 64, 108, 1400], ['barrel', 64, 0, 64, 64, 515, 1400], ['crossed_swords', 0, 0, 96, 64, 170, 1316], ['campfire', 0, 0, 32, 32, 330, 1520], ['barrel', 0, 0, 32, 64, 540, 1690], ['chests', 0, 0, 32, 32, 402, 1404], ['signs', 32, 0, 32, 32, 300, 1330], ['signs', 64, 0, 32, 32, 436, 1330]];
   // NPC: [키, x, y, 간판]
-  const NPCPOS = [['smith', 230, 1404, '대장간'], ['shop', 440, 1404, '상점'], ['guild', 676, 1404, '모험가 길드'], ['fame', 1162, 1404, '기록관 · 명예의 전당'], ['raid', 176, 1694, '레이드 본부'], ['enchant', 468, 1694, '마법부여의 집'], ['arena', 760, 1694, '수련장']];
+  const NPCPOS = [['skill', 960, 1694, '스킬 스승'], ['smith', 230, 1404, '대장간'], ['shop', 440, 1404, '상점'], ['guild', 676, 1404, '모험가 길드'], ['fame', 1162, 1404, '기록관 · 명예의 전당'], ['raid', 176, 1694, '레이드 본부'], ['enchant', 468, 1694, '마법부여의 집'], ['arena', 760, 1694, '수련장']];
   World.npcs = [];
   const inVillage = () => World.mi === 0;
 
@@ -179,7 +179,7 @@
     const dx = hero.tx - hero.x, dy = hero.ty - hero.y, d = Math.hypot(dx, dy);
     const moving = d > 1.5 && (!World.task || World.task.type.startsWith('go'));
     hero.moving = moving;
-    if (moving) { const sp = 150 * dt; let nx = hero.x + dx / d * Math.min(sp, d), ny = hero.y + dy / d * Math.min(sp, d); if (blocked(nx, ny)) { if (!blocked(nx, hero.y)) ny = hero.y; else if (!blocked(hero.x, ny)) nx = hero.x; else { nx = hero.x; ny = hero.y; hero.tx = hero.x; hero.ty = hero.y; } } hero.x = nx; hero.y = ny; hero.walk += dt; if (Math.abs(dx) > 1) hero.dir = Math.sign(dx); hero.d4 = dir4(dx, dy); }
+    if (moving) { const sp = 150 * (World.haste > 0 ? 2 : 1) * dt; let nx = hero.x + dx / d * Math.min(sp, d), ny = hero.y + dy / d * Math.min(sp, d); if (blocked(nx, ny)) { if (!blocked(nx, hero.y)) ny = hero.y; else if (!blocked(hero.x, ny)) nx = hero.x; else { nx = hero.x; ny = hero.y; hero.tx = hero.x; hero.ty = hero.y; } } hero.x = nx; hero.y = ny; hero.walk += dt; if (Math.abs(dx) > 1) hero.dir = Math.sign(dx); hero.d4 = dir4(dx, dy); }
     t = World.task;
     if (t && t.type === 'goGather' && d <= 2) World.task = t.node.ready ? { type: 'gather', node: t.node, t: 0, dur: 1.5 / (1 + st.sk.gather / 100) } : null;
     if (t && t.type === 'goChest' && d <= 2) openChest();
@@ -193,12 +193,14 @@
         if (a === t.mf) t.mon.atk = .45;
         if (toMon && kind !== 'miss') t.mon.hitT = .15; else if (!toMon && kind !== 'miss') { hero.hitT = .15; World.fx.push({ type: 'claw', t: .2, T: .2, mx: hero.x, my: hero.y - 26, col: '#ff6b6b' }); }
       };
-      t.pf.buff = World.rage > 0 ? 1.3 : 1; A.tickFighter(t.pf, dt * (World.rage > 0 ? 1.8 : 1), t.mf, ev); A.tickFighter(t.mf, dt, t.pf, ev);
+      t.pf.buff = World.rage > 0 ? 1.3 : 1; A.tickFighter(t.pf, dt * (World.rage > 0 ? 1.8 : 1) * (World.haste > 0 ? 1.3 : 1), t.mf, ev); World.shieldHp = t.pf.shield || 0; A.tickFighter(t.mf, dt, t.pf, ev);
       S.hp = Math.max(0, t.pf.hp); t.mon.hp = Math.max(0, t.mf.hp);
       hero.dir = Math.sign(t.mon.x - hero.x) || 1; hero.d4 = dir4(t.mon.x - hero.x, t.mon.y - hero.y); t.mon.dir = -hero.dir; t.mon.d4 = dir4(hero.x - t.mon.x, hero.y - t.mon.y);
       if (t.mf.hp <= 0) winFight(t); else if (t.pf.hp <= 0) loseFight(t);
     } else if (S.hp != null && S.hp < st.hp) S.hp = Math.min(st.hp, S.hp + st.hp * .04 * dt);
     for (const k2 in World.cd) World.cd[k2] = Math.max(0, World.cd[k2] - dt);
+    for (const k2 of ['haste', 'goldB']) if (World[k2] > 0) World[k2] -= dt;
+    if (World.regen > 0) { World.regen -= dt; const amt = st.hp * .06 * dt; S.hp = Math.min(st.hp, (S.hp == null ? st.hp : S.hp) + amt); if (t && t.type === 'fight') t.pf.hp = Math.min(t.pf.maxHp, t.pf.hp + amt); }
     if (World.rage > 0) { World.rage -= dt; if (rand() < dt * 20) World.parts.push({ x: hero.x + (rand() - .5) * 26, y: hero.y - rand() * 44, vx: 0, vy: -50, t: .5, max: .5, c: '#ff5a4a', g: 0 }); }
     World.autoT = Math.max(0, (World.autoT || 0) - dt);
     if (S.autoPot && World.task && World.task.type === 'fight' && World.autoT <= 0) { const r = World.task.pf.hp / World.task.pf.maxHp; if (r < .35 && (World.potion(r < .2 && S.cons.pot2 > 0 ? 'pot2' : 'pot1') || World.potion('pot2'))) { World.autoT = 1.5; A.emit('autopot'); } }
@@ -289,32 +291,83 @@
     c.restore();
   }
 
-  /* ---------- 스킬 (버튼으로 쓰기) ---------- */
+  /* ---------- 스킬 (스킬 스승에게 지식+골드로 배움, 4칸에 끼워 버튼으로 쓰기) ---------- */
   World.SKILLS = [
-    { id: 'smash', name: '강타', lv: 1, cd: 6, desc: '지금 싸우는 몬스터에게 공격력 3배 일격' },
-    { id: 'whirl', name: '회오리', lv: 5, cd: 10, desc: '주변 몬스터 모두에게 공격력 1.8배' },
-    { id: 'heal', name: '치유', lv: 10, cd: 20, desc: '체력 40% 회복' },
-    { id: 'rage', name: '광폭화', lv: 20, cd: 30, desc: '6초 동안 공격 속도 1.8배, 공격력 +30%' }
+    { id: 'smash', name: '강타', int: 0, price: 0, cd: 6, k: 'hit', mul: 3, col: '#ffd23f', ic: /^sword-gold|^SwordFlaming/, desc: '싸우는 적에게 공격력 3배 일격' },
+    { id: 'fire', name: '화염구', int: 10, price: 800, cd: 8, k: 'hit', mul: 3.5, burn: 1, col: '#ff7a2a', ic: /^BoltFlaming$/, desc: '3.5배 피해 + 4초 동안 불타요' },
+    { id: 'whirl', name: '회오리', int: 15, price: 1500, cd: 10, k: 'aoe', mul: 1.8, r: 120, col: '#9be7ff', ic: /^axe-gold|^AxeGolden/, desc: '주변 몬스터 모두에게 1.8배' },
+    { id: 'heal', name: '치유', int: 20, price: 2000, cd: 20, k: 'heal', pct: .4, col: '#7cff9a', ic: /^LightOrb/, desc: '체력 40% 회복' },
+    { id: 'haste', name: '바람걸음', int: 25, price: 3000, cd: 20, k: 'buff', buff: 'haste', dur: 8, col: '#b8ffde', ic: /^ArrowGolden/, desc: '8초 동안 이동 2배, 공격 속도 1.3배' },
+    { id: 'ice', name: '얼음 창', int: 30, price: 4000, cd: 12, k: 'hit', mul: 2.5, freeze: 3, col: '#7fdcff', ic: /^KeyIce|^CrystalsBlue/, desc: '2.5배 피해 + 3초 동안 얼려요' },
+    { id: 'rage', name: '광폭화', int: 40, price: 6000, cd: 30, k: 'buff', buff: 'rage', dur: 6, col: '#ff4d4d', ic: /^SkeletonSkull/, desc: '6초 동안 공격 속도 1.8배, 공격력 +30%' },
+    { id: 'shield', name: '마법 방패', int: 50, price: 9000, cd: 25, k: 'shield', pct: .35, col: '#ffe28a', ic: /^ShieldCrestedGolden/, desc: '최대 체력 35%만큼 보호막' },
+    { id: 'poison', name: '독안개', int: 60, price: 13000, cd: 16, k: 'aoe', mul: 1.2, r: 130, poison: 1, col: '#9cff5a', ic: /^BoltPoisoned$/, desc: '주변 모두 1.2배 + 독' },
+    { id: 'drain', name: '흡혈 일격', int: 75, price: 20000, cd: 12, k: 'hit', mul: 3, drain: .5, col: '#ff5a8a', ic: /^PotionTallRuby/, desc: '3배 피해, 준 피해의 절반만큼 회복' },
+    { id: 'thunder', name: '천둥 벼락', int: 100, price: 35000, cd: 14, k: 'aoe', mul: 2.6, r: 160, col: '#fff06a', ic: /^BoltGolden/, desc: '넓은 범위 모두 2.6배' },
+    { id: 'gold', name: '황금 손', int: 120, price: 50000, cd: 60, k: 'buff', buff: 'gold', dur: 20, col: '#ffd23f', ic: /^CoinsGoldLarge/, desc: '20초 동안 몬스터 골드 3배' },
+    { id: 'meteor', name: '메테오', int: 160, price: 90000, cd: 28, k: 'aoe', mul: 4.5, r: 170, burn: 1, col: '#ff5a2a', ic: /^StaffRedStriped|^Staff13/, desc: '하늘에서 불덩이! 주변 모두 4.5배 + 화상' },
+    { id: 'bless', name: '여신의 축복', int: 220, price: 160000, cd: 45, k: 'heal', pct: 1, regen: 8, col: '#fff3b0', ic: /^LightStar/, desc: '체력 모두 회복 + 8초 동안 재생' },
+    { id: 'holy', name: '성스러운 빛', int: 300, price: 300000, cd: 22, k: 'hit', mul: 8, heal: .2, col: '#fffbe0', ic: /^LightChalice/, desc: '8배 일격 + 체력 20% 회복' },
+    { id: 'time', name: '시간 정지', int: 400, price: 600000, cd: 90, k: 'time', col: '#c69bff', ic: /^CrystalsPurple/, desc: '다른 스킬 쿨타임을 모두 없애요' },
+    { id: 'star', name: '별빛 폭풍', int: 550, price: 1200000, cd: 40, k: 'aoe', mul: 9, r: 210, col: '#ffb8f0', ic: /^ThrowingStar/, desc: '화면 가득 별빛! 모두 9배' },
+    { id: 'dragon', name: '용의 숨결', int: 800, price: 3000000, cd: 45, k: 'aoe', mul: 15, r: 230, burn: 1, col: '#ff3b3b', ic: /^ArmorScalemailDragonHellfire|^KeyFire/, desc: '전설의 스킬. 모두 15배 + 화상' }
   ];
-  World.cd = {}; World.rage = 0;
+  World.SK = Object.fromEntries(World.SKILLS.map(s => [s.id, s]));
+  World.cd = {}; World.rage = 0; World.haste = 0; World.goldB = 0; World.regen = 0; World.shieldHp = 0;
+  A.learnSkill = function (id) {
+    const S = A.S, sk = World.SK[id]; if (!sk || S.sklearn.includes(id)) return '이미 배웠어요';
+    if ((S.st.int || 0) < sk.int) return `지식이 ${sk.int} 필요해요 (지금 ${S.st.int || 0})`;
+    if (S.gold < sk.price) return '골드가 모자라요';
+    S.gold -= sk.price; S.sklearn.push(id); const e = S.skbar.indexOf(null); if (e >= 0) S.skbar[e] = id;
+    A.save(); A.emit('skbar'); return null;
+  };
+  A.setSkillSlot = function (slot, id) { const S = A.S, j = S.skbar.indexOf(id); if (j >= 0) S.skbar[j] = S.skbar[slot]; S.skbar[slot] = id; A.save(); A.emit('skbar'); };
   World.useSkill = function (i) {
-    const sk = World.SKILLS[i], S = A.S, st = A.stat(), t = World.task; if (!sk) return;
-    if (S.lv < sk.lv) return A.emit('toast', `${sk.name}: Lv.${sk.lv}부터 쓸 수 있어요`);
+    const S = A.S, id = typeof i === 'number' ? S.skbar[i] : i, sk = World.SK[id], st = A.stat();
+    if (!sk) return A.emit('toast', '빈 칸이에요. 마을의 스킬 스승에게 배우고 「능력치」에서 끼워요');
     if ((World.cd[sk.id] || 0) > 0) return A.emit('toast', `${sk.name}: ${Math.ceil(World.cd[sk.id])}초 뒤에 쓸 수 있어요`);
-    const col = A.myLook().maxg >= 7 ? '#ffd23f' : '#ffffff';
-    if (sk.id === 'smash') {
-      if (!t || t.type !== 'fight') return A.emit('toast', '몬스터와 싸울 때 쓸 수 있어요');
-      const dmg = Math.max(1, t.pf.atk * 3 * (.95 + rand() * .1) - t.mf.def * .6); t.mf.hp -= dmg; t.mon.hp = Math.max(0, t.mf.hp); t.mon.hitT = .3;
-      weaponFx(t.mon, true); World.fx.push({ type: 'ring', t: .5, T: .5, col: '#ffd23f', mx: t.mon.x, my: t.mon.y - 20, big: 2.2, hx: hero.x, hy: hero.y }); World.fx.push({ type: 'bolt', t: .35, T: .35, col: '#ffe36b', mx: t.mon.x, my: t.mon.y - 20 });
-      floatText(t.mon.x, t.mon.y - 70, '강타! ' + A.fmt(dmg), '#ffd23f', true); World.shake = 7; A.audio && A.audio('great');
-    } else if (sk.id === 'whirl') {
-      const near = World.mons.filter(m => m.alive && Math.hypot(m.x - hero.x, m.y - hero.y) < 120); if (!near.length) return A.emit('toast', '주변에 몬스터가 없어요');
-      near.forEach(m => { const dmg = Math.max(1, st.atk * 1.8 * (.9 + rand() * .2) - m.st.def * .6); if (t && t.type === 'fight' && t.mon === m) { t.mf.hp -= dmg; m.hp = Math.max(0, t.mf.hp); } else { m.hp -= dmg; if (m.hp <= 0) winFight({ mon: m }, true); } m.hitT = .25; floatText(m.x, m.y - 58, A.fmt(dmg), '#9be7ff', true); for (let k2 = 0; k2 < 8; k2++) spark(m.x, m.y - 18, '#9be7ff'); });
-      World.fx.push({ type: 'whirl', t: .6, T: .6, col: '#9be7ff', mx: hero.x, my: hero.y }); World.shake = 4; A.audio && A.audio('hit');
-    } else if (sk.id === 'heal') {
-      const amt = st.hp * .4; S.hp = Math.min(st.hp, (S.hp == null ? st.hp : S.hp) + amt); if (t && t.type === 'fight') t.pf.hp = Math.min(t.pf.maxHp, t.pf.hp + amt);
-      World.fx.push({ type: 'heal', t: .9, T: .9, col: '#7cff9a', mx: hero.x, my: hero.y }); floatText(hero.x, hero.y - 70, '+' + A.fmt(amt), '#5ff28a', true); for (let k2 = 0; k2 < 18; k2++) World.parts.push({ x: hero.x + (rand() - .5) * 30, y: hero.y - rand() * 40, vx: 0, vy: -40, t: .9, max: .9, c: '#7cff9a', star: true, g: 0 }); A.audio && A.audio('ding');
-    } else if (sk.id === 'rage') { World.rage = 6; floatText(hero.x, hero.y - 70, '광폭화!', '#ff6b6b', true); World.fx.push({ type: 'ring', t: .6, T: .6, col: '#ff4d4d', mx: hero.x, my: hero.y - 20, big: 1.6 }); A.audio && A.audio('great'); }
+    let t = World.task;
+    const pw = st.atk * st.skp;
+    const hpNow = () => (S.hp == null ? st.hp : S.hp);
+    const healMe = amt => { S.hp = Math.min(st.hp, hpNow() + amt); if (t && t.type === 'fight') t.pf.hp = Math.min(t.pf.maxHp, t.pf.hp + amt); floatText(hero.x, hero.y - 70, '+' + A.fmt(amt), '#5ff28a', true); };
+    const hitMon = (m, mul) => {
+      const def = t && t.type === 'fight' && t.mon === m ? t.mf.def : m.st.def;
+      const dmg = Math.max(1, pw * mul * (.92 + rand() * .16) - def * .6);
+      if (t && t.type === 'fight' && t.mon === m) { t.mf.hp -= dmg; m.hp = Math.max(0, t.mf.hp); if (sk.burn) t.mf.dots.push({ dps: pw * .35, t: 4 }); if (sk.poison) t.mf.dots.push({ dps: pw * .25, t: 6 }); if (sk.freeze) t.mf.cd += sk.freeze; }
+      else { m.hp -= dmg * (sk.burn || sk.poison ? 1.4 : 1); if (m.hp <= 0 && m.alive) winFight({ mon: m }, true); }
+      m.hitT = .3; floatText(m.x, m.y - 62, A.fmt(dmg), sk.col, true); for (let k2 = 0; k2 < 8; k2++) spark(m.x, m.y - 18, sk.col);
+      return dmg;
+    };
+    if (sk.k === 'hit') {
+      if (!t || t.type !== 'fight') { // 싸우는 중이 아니면 가까운 몬스터를 찾아 바로 붙음
+        let best = null, bd = 220; for (const m of World.mons) if (m.alive) { const d = Math.hypot(m.x - hero.x, m.y - hero.y); if (d < bd) { bd = d; best = m; } }
+        if (!best) return A.emit('toast', '가까이에 몬스터가 없어요');
+        startFight(best); t = World.task;
+      }
+      const dmg = hitMon(t.mon, sk.mul);
+      weaponFx(t.mon, true); World.fx.push({ type: 'ring', t: .5, T: .5, col: sk.col, mx: t.mon.x, my: t.mon.y - 20, big: 2.2, hx: hero.x, hy: hero.y }); World.fx.push({ type: 'bolt', t: .35, T: .35, col: sk.col, mx: t.mon.x, my: t.mon.y - 20 });
+      if (sk.drain) healMe(dmg * sk.drain); if (sk.heal) healMe(st.hp * sk.heal);
+      if (sk.freeze) floatText(t.mon.x, t.mon.y - 86, '얼음!', '#7fdcff', true);
+      World.shake = 7; A.audio && A.audio('great');
+    } else if (sk.k === 'aoe') {
+      const near = World.mons.filter(m => m.alive && Math.hypot(m.x - hero.x, m.y - hero.y) < sk.r); if (!near.length) return A.emit('toast', '주변에 몬스터가 없어요');
+      near.forEach(m => hitMon(m, sk.mul));
+      World.fx.push({ type: 'whirl', t: .6, T: .6, col: sk.col, mx: hero.x, my: hero.y }); World.fx.push({ type: 'ring', t: .7, T: .7, col: sk.col, mx: hero.x, my: hero.y - 10, big: sk.r / 40 });
+      if (sk.mul >= 4) near.forEach(m => World.fx.push({ type: 'bolt', t: .4, T: .4, col: sk.col, mx: m.x, my: m.y - 20 }));
+      World.shake = sk.mul >= 4 ? 9 : 4; A.audio && A.audio(sk.mul >= 4 ? 'great' : 'hit');
+    } else if (sk.k === 'heal') {
+      healMe(st.hp * sk.pct); if (sk.regen) World.regen = sk.regen;
+      World.fx.push({ type: 'heal', t: .9, T: .9, col: sk.col, mx: hero.x, my: hero.y }); for (let k2 = 0; k2 < 18; k2++) World.parts.push({ x: hero.x + (rand() - .5) * 30, y: hero.y - rand() * 40, vx: 0, vy: -40, t: .9, max: .9, c: sk.col, star: true, g: 0 }); A.audio && A.audio('ding');
+    } else if (sk.k === 'shield') {
+      const amt = st.hp * sk.pct * st.skp; World.shieldHp = amt; if (t && t.type === 'fight') t.pf.shield = (t.pf.shield || 0) + amt;
+      floatText(hero.x, hero.y - 70, '보호막 ' + A.fmt(amt), sk.col, true); World.fx.push({ type: 'ring', t: .8, T: .8, col: sk.col, mx: hero.x, my: hero.y - 24, big: 1.4 }); A.audio && A.audio('ding');
+    } else if (sk.k === 'buff') {
+      World[sk.buff === 'rage' ? 'rage' : sk.buff === 'haste' ? 'haste' : 'goldB'] = sk.dur;
+      floatText(hero.x, hero.y - 70, sk.name + '!', sk.col, true); World.fx.push({ type: 'ring', t: .6, T: .6, col: sk.col, mx: hero.x, my: hero.y - 20, big: 1.6 }); A.audio && A.audio('great');
+    } else if (sk.k === 'time') {
+      for (const k2 in World.cd) World.cd[k2] = 0;
+      floatText(hero.x, hero.y - 70, '시간 정지!', sk.col, true); World.fx.push({ type: 'ring', t: 1, T: 1, col: sk.col, mx: hero.x, my: hero.y - 20, big: 4 }); A.audio && A.audio('great');
+    }
     World.cd[sk.id] = sk.cd; A.emit('skill', sk.id);
   };
 
@@ -345,12 +398,12 @@
     A.audio && A.audio('great'); A.emit('chest', lines); A.save();
   }
   World.openChest = openChest;
-  function startFight(m) { const s = m.st; World.task = { type: 'fight', mon: m, pf: A.playerFighter(), mf: A.fighter({ name: m.type[0], atk: s.atk, def: s.def, hp: s.hp, curHp: m.hp, spd: s.spd }) }; }
+  function startFight(m) { const s = m.st, pf = A.playerFighter(); if (World.shieldHp > 0) pf.shield = (pf.shield || 0) + World.shieldHp; World.task = { type: 'fight', mon: m, pf, mf: A.fighter({ name: m.type[0], atk: s.atk, def: s.def, hp: s.hp, curHp: m.hp, spd: s.spd }) }; }
   World.startFight = startFight;
   function winFight(t, keep) {
     const m = t.mon, M = A.MAPS[World.mi], st = A.stat(), mul = m.golden ? 3 : 1;
-    m.alive = false; m.respawn = 5 + rand() * 4; if (!keep) World.task = null;
-    const exp = A.gainExp(A.monExp(m.lv) * mul), gold = A.gainGold(A.monGold(m.lv) * (m.golden ? 8 : 1));
+    m.alive = false; m.respawn = 5 + rand() * 4; if (!keep) { World.task = null; World.shieldHp = 0; }
+    const exp = A.gainExp(A.monExp(m.lv) * mul), gold = A.gainGold(A.monGold(m.lv) * (m.golden ? 8 : 1) * (World.goldB > 0 ? 3 : 1));
     const pool = M.matIds.filter(id => A.MAT[id].src === 'h'), n = (m.golden ? 3 : 1) + (rand() < .4 + st.sk.luck / 100 ? 1 : 0);
     for (let i = 0; i < n; i++) { const id = m.golden ? M.matIds[7 + Math.floor(rand() * 3)] : pool[Math.floor(rand() * pool.length)]; if (!m.golden && A.MAT[id].rare && rand() < .55) continue; A.addMat(id, 1); floatText(m.x, m.y - 62 - i * 15, A.MAT[id].name + ' +1', A.MAT[id].rare ? '#ffd23f' : '#ffffff'); A.emit('gain', A.MAT[id], 1); }
     if (rand() < (m.golden ? .6 : .05)) { A.S.cons.rune = (A.S.cons.rune || 0) + 1; floatText(m.x, m.y - 104, '마법부여석 +1', '#c69bff'); }
@@ -360,7 +413,7 @@
     A.quest('kill'); A.audio && A.audio('win'); A.save();
   }
   function loseFight(t) {
-    const S = A.S, lost = Math.floor(S.gold * .03); World.task = null; S.gold -= lost; S.hp = A.stat().hp * .3;
+    const S = A.S, lost = Math.floor(S.gold * .03); World.task = null; World.shieldHp = 0; S.gold -= lost; S.hp = A.stat().hp * .3;
     t.mon.hp = t.mon.st.hp; World.enter(0); A.emit('toast', `쓰러졌어요… 마을에서 깨어났어요 (골드 ${A.fmt(lost)} 잃음)`); A.save();
   }
   function floatText(x, y, s, c, big) { World.floats.push({ x, y, s: String(s), c, t: 1.2, big }); }

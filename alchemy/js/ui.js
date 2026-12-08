@@ -84,7 +84,7 @@
     $('#topGold').textContent = fmt(S.gold) + ' G'; $('#topAva').src = PX.charURL(A.myLook());
   }
   A.refreshTop = refreshTop;
-  A.on('levelup', lv => { A.toast(`레벨 업! Lv.${lv}`); A.audio('great'); A.S.hp = A.stat().hp; refreshTop(); A.Net.prof(); });
+  A.on('levelup', lv => { A.toast(`레벨 업! Lv.${lv} · 능력치 ${A.S.sp}점 나눠 주세요`); A.audio('great'); A.S.hp = A.stat().hp; refreshTop(); A.Net.prof(); });
   let eqT = 0; A.on('equipchange', () => { clearTimeout(eqT); eqT = setTimeout(() => { refreshTop(); A.Net.prof(); }, 120); });
   A.on('bigcraft', inst => { const e = A.makeFame(inst); A.mergeFame([e]); A.Net.fame(e); A.notice(e); });
   A.on('fame', (list, live) => { if (live) list.forEach(e => { if (!String(e.id).startsWith(A.S.pid)) A.notice(e); }); });
@@ -132,18 +132,50 @@
   const iconImg = rx => { const c = document.createElement('canvas'); c.width = c.height = 32; A.SPR.drawIcon(c.getContext('2d'), iconIdx(rx), 0, 0, 32); return c.toDataURL(); };
   function buildHud() {
     $('#hPot1 i').style.backgroundImage = `url(${iconImg(/^PotionRed|^Potion/)})`; $('#hPot2 i').style.backgroundImage = `url(${iconImg(/^PotionPurple|^PotionBlue|^Potion/)})`;
-    const IC = [/^SwordFlaming|^SwordMagical/, /^AxeBattle|^Axe/, /^LightOrb|^Light|^Glyph/, /^Skull|^HelmHorned|^Axe/];
-    $('#hSk').innerHTML = A.World.SKILLS.map((k2, i) => `<button class="hb sk" data-sk="${i}" aria-label="${k2.name}"><i style="background-image:url(${iconImg(IC[i])})"></i><span class="cdv"></span><em>${k2.name}</em><u>Lv${k2.lv}</u></button>`).join('');
+    buildSkBar();
     $('#hSk').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { A.World.useSkill(+b.dataset.sk); A.emit('hud'); } };
     $('#hPot1').onclick = () => { if (!A.World.potion('pot1')) A.toast('작은 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
     $('#hPot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
+    $('#hStat').onclick = () => { A.audio('tap'); A.openStats(); };
     $('#hAuto').onclick = () => { A.S.autoPot = !A.S.autoPot; A.save(); A.toast(A.S.autoPot ? '체력이 35% 아래로 떨어지면 물약을 자동으로 마셔요' : '자동 물약을 껐어요'); A.emit('hud'); };
     $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); A.World.enter(0); A.toast('시작의 마을로 돌아왔어요'); };
   }
+  const skIc = {};
+  A.skillIcon = sk => skIc[sk.id] || (skIc[sk.id] = iconImg(sk.ic));
+  function buildSkBar() {
+    if (!A.S) return;
+    $('#hSk').innerHTML = A.S.skbar.map((id, i) => { const k2 = A.World.SK[id]; return k2 ? `<button class="hb sk" data-sk="${i}" aria-label="${k2.name}"><i style="background-image:url(${A.skillIcon(k2)})"></i><span class="cdv"></span><em>${k2.name}</em></button>` : `<button class="hb sk empty" data-sk="${i}" aria-label="빈 스킬 칸"><span class="cdv">+</span><em>빈 칸</em></button>`; }).join('');
+  }
+  A.on('skbar', buildSkBar);
+  A.on('stats', () => { refreshTop(); A.emit('hud'); });
+  /* ---------- 능력치·스킬 칸 창 ---------- */
+  let statPick = null;
+  A.openStats = function (pickId) {
+    if (pickId !== undefined) statPick = pickId;
+    const S = A.S, st = A.stat(), P = S.st;
+    const val = { str: `공격력 ${fmt(st.atk)}`, agi: `공격 속도 ${st.spd} · 회피 ${(st.sk.dodge || 0).toFixed(1)}%`, int: `스킬 위력 ×${st.skp.toFixed(2)}`, vit: `방어력 ${fmt(st.def)}`, con: `최대 체력 ${fmt(st.hp)}`, luk: `치명타 ${(5 + st.sk.crit).toFixed(1)}% · 골드 +${st.sk.gold.toFixed(1)}%` };
+    const learned = S.sklearn.map(id => A.World.SK[id]).filter(Boolean);
+    A.modal(`<div class="ttl">능력치 <span class="muted">Lv.${S.lv}</span></div>
+      <div class="win sp-box">남은 포인트 <b id="spN" style="font-size:22px;color:${S.sp ? '#ffd23f' : '#c8b890'}">${S.sp || 0}</b> <span class="muted">(레벨 업마다 +${A.SP_PER_LV})</span></div>
+      ${A.STATS.map(([k, n, d]) => `<div class="lrow statrow"><div class="info"><div><b>${n}</b> <b style="color:#ffd23f">${P[k] || 0}</b> <span class="muted">· ${val[k]}</span></div><div class="muted">${d}</div></div><button class="btn" data-st="${k}" data-n="1" ${S.sp ? '' : 'disabled'}>+1</button><button class="btn" data-st="${k}" data-n="5" ${S.sp >= 5 ? '' : 'disabled'}>+5</button></div>`).join('')}
+      <div class="row" style="justify-content:space-between;margin:6px 0 12px"><span class="muted">전투력 ${fmt(st.power)}</span><button class="btn" id="stReset">초기화 (${fmt(A.resetCost())}G)</button></div>
+      <div class="ttl">스킬 칸 <span class="muted">${statPick ? '— 넣을 칸을 고르세요' : '— 스킬을 누르고 칸을 골라요'}</span></div>
+      <div class="row" id="skSlots" style="gap:8px;justify-content:center;margin-bottom:8px">${S.skbar.map((id, i) => { const k2 = A.World.SK[id]; return `<button class="hb sk ${statPick ? 'pick' : ''}" data-slot="${i}">${k2 ? `<i style="background-image:url(${A.skillIcon(k2)})"></i><em>${k2.name}</em>` : `<span class="cdv">${i + 1}</span><em>빈 칸</em>`}</button>`; }).join('')}</div>
+      <div class="chips" id="skList">${learned.map(k2 => `<button class="chip ${statPick === k2.id ? 'on' : ''}" data-pk="${k2.id}">${k2.name}</button>`).join('')}</div>
+      <p class="muted">새 스킬은 시작의 마을 「스킬 스승」에게 지식과 골드로 배워요.</p>
+      <button class="btn" id="stClose" style="width:100%;margin-top:6px">닫기</button>`, () => { statPick = null; });
+    const box = $('#mbox');
+    box.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { if (A.addStat(b.dataset.st, +b.dataset.n)) { A.audio('tap'); A.openStats(); } });
+    box.querySelectorAll('[data-pk]').forEach(b => b.onclick = () => { statPick = statPick === b.dataset.pk ? null : b.dataset.pk; A.audio('tap'); A.openStats(); });
+    box.querySelectorAll('[data-slot]').forEach(b => b.onclick = () => { const i = +b.dataset.slot; if (statPick) { A.setSkillSlot(i, statPick); statPick = null; A.audio('ding'); } else if (S.skbar[i]) { S.skbar[i] = null; A.save(); A.emit('skbar'); } A.openStats(); });
+    $('#stReset').onclick = () => { if (!Object.values(P).some(v => v)) return A.toast('나눠 준 포인트가 없어요'); if (!A.resetStats()) return A.toast('골드가 모자라요'); A.toast('능력치를 초기화했어요'); A.openStats(); };
+    $('#stClose').onclick = () => A.closeModal();
+  };
   A.on('hud', () => {
     if (cur !== 'explore') return; const S = A.S;
     $('#hPot1 b').textContent = S.cons.pot1 || 0; $('#hPot2 b').textContent = S.cons.pot2 || 0; $('#hAuto').classList.toggle('on', !!S.autoPot);
-    document.querySelectorAll('#hSk [data-sk]').forEach(b => { const k2 = A.World.SKILLS[+b.dataset.sk], cd = A.World.cd[k2.id] || 0; b.classList.toggle('lock', S.lv < k2.lv); b.style.setProperty('--p', (cd / k2.cd * 100) + '%'); b.querySelector('.cdv').textContent = cd > 0 ? Math.ceil(cd) : ''; });
+    document.querySelectorAll('#hSk [data-sk]').forEach(b => { const k2 = A.World.SK[S.skbar[+b.dataset.sk]]; if (!k2) return; const cd = A.World.cd[k2.id] || 0; b.style.setProperty('--p', (cd / k2.cd * 100) + '%'); b.querySelector('.cdv').textContent = cd > 0 ? Math.ceil(cd) : ''; });
+    const sb = $('#hStat'); sb.classList.toggle('on', !!S.sp); sb.querySelector('b').textContent = S.sp ? S.sp : '';
     const st = A.stat(), hp = S.hp == null ? st.hp : S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp);
   });
   A.on('autopot', () => A.toast('자동 물약을 마셨어요'));

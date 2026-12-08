@@ -309,3 +309,13 @@ img.px,.ic img,.npc img,.heroimg img,.gsel img,.fcell img,.prow img,.arena img,.
 #hud .hudL{gap:4px}
 .hb{width:40px;height:40px}.hb.sk{width:44px;height:44px}.hb.sm{width:36px;height:36px;font-size:9px}
 .hb i{inset:6px}
+
+/* v9 능력치·스킬 */
+.hb.sm.stat b{right:-4px;top:-6px;bottom:auto;background:#e5484d;color:#fff;border-radius:9px;min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px}
+.hb.sm.stat b:empty{display:none}
+.hb.sm.stat.on{border-color:#ffd23f;color:#ffd23f;animation:stpulse 1s infinite alternate}
+@keyframes stpulse{to{box-shadow:0 0 14px rgba(255,210,63,.9)}}
+.hb.sk.empty{opacity:.6}.hb.sk.empty .cdv{font-size:20px}
+.hb.sk.pick{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.8)}
+.statrow .btn{min-width:42px;padding:0 8px}
+.skrow.own{opacity:.85}.skrow .px{image-rendering:pixelated;flex:none}

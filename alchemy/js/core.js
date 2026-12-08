@@ -16,10 +16,10 @@
     v: 2, name, gender, hair: gender === 'f' ? 'chestnut' : 'dark_brown', hs: Math.floor(Math.random() * 6), lv: 1, exp: 0, gold: 500,
     mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
     found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
-    redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
+    redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, st: { str: 0, agi: 0, int: 0, vit: 0, con: 0, luk: 0 }, sp: 0, sklearn: ['smash'], skbar: ['smash', null, null, null], created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
   });
   A.S = null;
-  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) A.S = Object.assign(A.newSave(s.name, s.gender), s); } catch (e) { } return A.S; };
+  A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) { const fresh = !s.st; A.S = Object.assign(A.newSave(s.name, s.gender), s); if (fresh) { A.S.sp = (A.S.lv - 1) * 5; const old = [['whirl', 5], ['heal', 10], ['rage', 20]].filter(([, l]) => A.S.lv >= l).map(([k]) => k); A.S.sklearn = ['smash', ...old]; A.S.skbar = ['smash', ...old, null, null, null].slice(0, 4); } } } catch (e) { } return A.S; };
   let saveT = null;
   A.save = now => { if (!A.S) return; const w = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(A.S)); } catch (e) { } }; if (now) w(); else { clearTimeout(saveT); saveT = setTimeout(w, 300); } };
   A.wipe = () => { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } A.S = null; };
@@ -32,7 +32,7 @@
     n = Math.max(1, Math.floor(n * (1 + A.stat().sk.exp / 100))); S.exp += n; let ups = 0;
     while (S.lv < A.MAXLV && S.exp >= A.needExp(S.lv)) { S.exp -= A.needExp(S.lv); S.lv++; ups++; }
     if (S.lv >= A.MAXLV) S.exp = 0;
-    if (ups) { A.invalidate(); A.emit('levelup', S.lv); }
+    if (ups) { S.sp = (S.sp || 0) + ups * A.SP_PER_LV; A.invalidate(); A.emit('levelup', S.lv); }
     return n;
   };
   A.gainGold = n => { n = Math.floor(n * (1 + A.stat().sk.gold / 100)); A.S.gold += n; return n; };
@@ -68,6 +68,19 @@
   A.equipped = function () { const o = {}; for (const [slot] of A.EQUIP_SLOTS) { const u = A.S.equip[slot]; if (u) { const it = A.findItem(u); if (it) o[slot] = it; else delete A.S.equip[slot]; } } return o; };
   A.isEquipped = u => Object.values(A.S.equip).includes(u);
 
+  /* ---------- 능력치 분배 (레벨당 5) ---------- */
+  A.SP_PER_LV = 5;
+  A.STATS = [
+    ['str', '힘', '공격력 +1, 공격력 +0.1%'],
+    ['agi', '민첩', '공격 속도 +0.12%, 회피 +0.015%'],
+    ['int', '지식', '스킬 위력 +0.3%, 스킬 배우기 조건'],
+    ['vit', '방어', '방어력 +0.8, 방어력 +0.1%'],
+    ['con', '체력', '최대 체력 +6, 최대 체력 +0.1%'],
+    ['luk', '운', '치명타·채집 운 +0.02%, 골드 +0.05%, 연성 운']
+  ];
+  A.addStat = function (k, n) { const S = A.S; n = Math.min(n, S.sp || 0); if (n <= 0) return 0; S.st[k] = (S.st[k] || 0) + n; S.sp -= n; A.invalidate(); A.save(); A.emit('stats'); return n; };
+  A.resetCost = () => 200 * A.S.lv;
+  A.resetStats = function () { const S = A.S, c = A.resetCost(); if (S.gold < c) return false; S.gold -= c; let t = 0; for (const k in S.st) { t += S.st[k]; S.st[k] = 0; } S.sp += t; A.invalidate(); S.hp = Math.min(S.hp == null ? A.stat().hp : S.hp, A.stat().hp); A.save(); A.emit('stats'); return true; };
   /* ---------- 능력치 ---------- */
   let statCache = null;
   A.invalidate = () => { statCache = null; };
@@ -76,8 +89,11 @@
     const S = A.S, L = S.lv, eq = A.equipped(), sk = {}; A.SKILLS.forEach(s => sk[s.id] = 0);
     let atk = 10 + 2 * L, def = 4 + L, hp = 150 + 12 * L, spd = 1;
     for (const slot in eq) { const inst = eq[slot], st = A.itemStats(inst); atk += st.atk; def += st.def; hp += st.hp; if (slot === 'weapon') spd = st.spd; (inst.s || []).forEach(([id, lv]) => sk[id] += A.SKILL[id].per * lv); }
-    atk *= 1 + sk.power / 100; def *= 1 + sk.guard / 100; hp *= 1 + sk.vital / 100; spd *= 1 + sk.haste / 100;
-    const o = { atk: Math.round(atk), def: Math.round(def), hp: Math.round(hp), spd: +spd.toFixed(2), sk };
+    const P = S.st || {}, pv = k => P[k] || 0;
+    atk += pv('str'); def += pv('vit') * .8; hp += pv('con') * 6;
+    atk *= (1 + sk.power / 100) * (1 + pv('str') * .001); def *= (1 + sk.guard / 100) * (1 + pv('vit') * .001); hp *= (1 + sk.vital / 100) * (1 + pv('con') * .001); spd *= (1 + sk.haste / 100) * (1 + pv('agi') * .0012);
+    sk.dodge += pv('agi') * .015; sk.crit += pv('luk') * .02; sk.luck += pv('luk') * .02; sk.gold += pv('luk') * .05; sk.alch += pv('luk') * .01;
+    const o = { atk: Math.round(atk), def: Math.round(def), hp: Math.round(hp), spd: +spd.toFixed(2), sk, skp: 1 + pv('int') * .003 };
     o.power = Math.round(o.atk * o.spd * 3 + o.def * 2.5 + o.hp * .4 + (sk.crit + sk.double + sk.pierce) * o.atk * .05);
     return statCache = o;
   };

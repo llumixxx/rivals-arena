@@ -11,21 +11,40 @@
     raid: ['파수꾼 가론', { g: 'm', hair: 'dark_brown', face: 'angry', armor: 4, helm: 4, boots: 4, shield: 3, weapon: { id: 'spear_3_0' } }],
     guild: ['길드장 미나', { g: 'f', hair: 'blonde', hs: 0, face: 'smile', cloth: 'blue' }],
     fame: ['기록관 오웬', { g: 'm', hair: 'white', hs: 5, face: 'smug', cloth: 'maroon', hat: { kind: 'wizard' } }],
+    skill: ['스킬 스승 루나', { g: 'f', hair: 'white', hs: 0, face: 'smile', cloth: 'blue', hat: { kind: 'wizard' }, weapon: { id: 'staff_5_1' } }],
     arena: ['수련관 레오', { g: 'm', hair: 'redhead', hs: 0, armor: 2, boots: 1, weapon: { id: 'sword_2_0' } }]
   };
   let fromWorld = false;
   A.openTown = (s, arg, fw) => { sub = s; subArg = arg; fromWorld = !!fw; A.show('town'); };
   A.renderTown = function () {
     if (sub === 'fame') { sub = null; A.renderTown(); return A.openFame(); }
-    if (sub) return ({ shop, smith, enchant, raid, arena, guild })[sub]();
+    if (sub) return ({ shop, smith, enchant, raid, arena, guild, skill })[sub]();
     el().innerHTML = `<div class="win"><div class="ttl">마을</div><div class="muted">NPC를 눌러 말을 걸어요</div></div>` +
-      [['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']].map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
+      [['skill', '지식과 골드로 새 스킬을 배워요'], ['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']].map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
     el().querySelectorAll('[data-k]').forEach(b => b.onclick = () => { A.audio('tap'); sub = b.dataset.k; subArg = null; A.renderTown(); el().scrollTop = 0; });
   };
   const head = (k, text) => `<button class="btn" id="tBack" style="margin-bottom:6px">← 마을</button><div class="win row" style="flex-wrap:nowrap;align-items:flex-start"><img class="px" src="${PX.charURL(NPC[k][1])}" width="48" height="72" alt=""><div style="flex:1"><b>${NPC[k][0]}</b><div class="say">${text}</div></div></div>`;
   const bindBack = () => { const b = $('#tBack'); if (fromWorld) b.textContent = '← 맵으로'; b.onclick = () => { if (raidState && raidState.live) return A.toast('레이드 중에는 나갈 수 없어요'); sub = null; if (fromWorld) { fromWorld = false; A.renderTown(); return A.show('explore'); } A.renderTown(); }; };
   const pickGrid = (items, selU) => `<div class="igrid" id="pick">${items.map(i => `<button class="icell ${A.isEquipped(i.u) ? 'eq' : ''}" data-u="${i.u}" ${selU === i.u ? 'style="outline:3px solid var(--gold)"' : ''}>${A.icon(i)}${i.up ? `<span class="up">+${i.up}</span>` : ''}<span class="lbl">${esc(A.ITEM[i.id].name)}</span></button>`).join('') || '<p class="muted">장비가 없어요. 연금술로 만들어요!</p>'}</div>`;
   const sorted = () => A.S.items.slice().sort((a, b) => (A.isEquipped(b.u) - A.isEquipped(a.u)) || A.ITEM[b.id].grade - A.ITEM[a.id].grade);
+
+  /* ---------- 스킬 스승 ---------- */
+  function skill() {
+    const S = A.S, W = A.World, int = S.st.int || 0;
+    const rows = W.SKILLS.map(sk => {
+      const own = S.sklearn.includes(sk.id), okI = int >= sk.int, okG = S.gold >= sk.price, slot = S.skbar.indexOf(sk.id);
+      return `<div class="lrow skrow ${own ? 'own' : ''}"><img class="px" src="${A.skillIcon(sk)}" width="36" height="36" alt=""><div class="info"><div><b style="color:${sk.col}">${sk.name}</b> <span class="muted">· 쿨 ${sk.cd}초</span></div><div class="muted">${sk.desc}</div>
+        <div class="muted"><span style="color:${okI || own ? '#8fffb0' : '#ff8a8a'}">지식 ${sk.int}</span> · <span style="color:${okG || own ? '#ffe2a0' : '#ff8a8a'}">${sk.price ? fmt(sk.price) + 'G' : '무료'}</span></div></div>
+        ${own ? (slot >= 0 ? `<span class="price">${slot + 1}번 칸</span>` : `<button class="btn" data-eq="${sk.id}">끼우기</button>`) : `<button class="btn ${okI && okG ? 'gold' : ''}" data-learn="${sk.id}" ${okI && okG ? '' : 'disabled'}>배우기</button>`}</div>`;
+    }).join('');
+    el().innerHTML = head('skill', `지식이 높을수록 더 센 주문을 가르쳐 줄게요. 지금 지식 <b>${int}</b> · 남은 능력치 <b>${S.sp || 0}</b>`) +
+      `<div class="win"><div class="row" style="justify-content:space-between"><span>보유 골드 <b>${fmt(S.gold)}G</b></span><button class="btn" id="skStat">능력치·스킬 칸</button></div></div><div class="win">${rows}</div>`;
+    bindBack();
+    $('#skStat').onclick = () => A.openStats();
+    el().querySelectorAll('[data-learn]').forEach(b => b.onclick = () => { const id = b.dataset.learn, e = A.learnSkill(id); if (e) return A.toast(e); A.audio('great'); A.toast(`「${A.World.SK[id].name}」을(를) 배웠어요!`); A.refreshTop(); skill(); });
+    el().querySelectorAll('[data-eq]').forEach(b => b.onclick = () => A.openStats(b.dataset.eq));
+  }
+  A.on('skbar', () => { if (sub === 'skill' && A.cur && A.cur() === 'town') skill(); });
 
   /* ---------- 상점 ---------- */
   let shopTab = 'mat', shopMap = 0;
