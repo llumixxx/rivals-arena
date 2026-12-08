@@ -106,7 +106,8 @@
     let maxg = -1; for (const k in eq) maxg = Math.max(maxg, A.ITEM[eq[k].id].grade);
     return { g: S.gender, hair: S.hair && S.hair[0] === '#' ? (A.SPR ? A.SPR.hairName(S.hair) : 'dark_brown') : (S.hair || 'dark_brown'), hs: S.hs || 0, face: S.face || 'basic', armor: g('armor'), helm: g('helm'), cape: g('cape'), boots: g('boots'), gloves: g('gloves'), shield: g('shield'), weapon: w ? { id: w.id } : null, maxg };
   };
-  A.myLook = () => A.lookOf(A.S, A.equipped());
+  // 스킨: 장비 모양 위에 덮어씀 (능력치는 그대로)
+  A.myLook = () => { const lk = A.lookOf(A.S, A.equipped()), sk = A.skinOf && A.skinOf(A.S); if (!sk) return lk; if (sk.mon) return { mon: Object.assign({}, sk.mon), weapon: lk.weapon, g: lk.g, skinId: sk.id }; const o = Object.assign({}, lk, sk.over); if (sk.over.helm === -1) delete o.helm; if (sk.over.armor === -1) delete o.armor; o.skinId = sk.id; return o; };
   A.snapshot = function () { const s = A.stat(); return { id: A.S.pid, name: A.S.name, lv: A.S.lv, look: A.myLook(), atk: s.atk, def: s.def, hp: s.hp, spd: s.spd, sk: Object.fromEntries(Object.entries(s.sk).filter(([, v]) => v)), power: s.power, rating: A.S.rating, title: A.titleOf(), tg: A.titleGrade() }; };
 
   /* ---------- 연금술: 등급은 오직 운 ---------- */

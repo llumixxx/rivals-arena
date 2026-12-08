@@ -403,3 +403,73 @@ img.px,.ic img,.npc img,.heroimg img,.gsel img,.fcell img,.prow img,.arena img,.
   #top{padding:3px 8px}#top .ava{width:30px;height:30px}
   .exL .maphead .mv{min-height:32px;width:34px}.exL .maphead{margin-bottom:4px}
 }
+
+/* ===== v11 JRPG 전투 화면 ===== */
+#battle,#dungeon{position:fixed;inset:0;z-index:60;background:#05040a;display:flex;flex-direction:column}
+#battle[hidden],#dungeon[hidden]{display:none}
+#battle{z-index:70}
+.bthead{display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:linear-gradient(#1a1430,#0e0a1a);border-bottom:2px solid #c8a050;color:#ffe9b8}
+.btsm{min-height:30px;padding:0 12px;margin-left:6px;border-radius:15px;border:1px solid #c8a050;background:#1a1426;color:#ffe9b8;font-weight:700}
+.btsm.on{background:#c8a050;color:#1a1016}
+.btmain{flex:1;display:flex;flex-direction:column;min-height:0}
+#btCv{width:100%;flex:1;min-height:0;display:block;touch-action:manipulation}
+.btside{flex:none;display:flex;flex-direction:column;gap:6px;padding:8px;background:#0a0814}
+.btmsg{min-height:34px;padding:6px 10px;border:2px solid #f0f0f0;border-radius:6px;background:linear-gradient(#1c2a6a,#0c1440);color:#fff;font-size:14px;box-shadow:inset 0 0 0 2px #0c1440}
+.btparty{display:flex;gap:6px}
+.bts{flex:1;padding:5px 7px;border:2px solid #e8e8e8;border-radius:6px;background:linear-gradient(#1c2a6a,#0c1440);color:#fff;font-size:12px;min-width:0}
+.bts.act{border-color:#ffd23f;box-shadow:0 0 8px #ffd23f}.bts.down{opacity:.5}
+.bts b{font-size:13px}.bts span{float:right;color:#bcd}
+.bb{position:relative;height:13px;background:#0a0a14;border:1px solid #556;border-radius:3px;margin-top:3px;overflow:hidden}
+.bb i{position:absolute;left:0;top:0;bottom:0;transition:width .25s}.bb.hp i{background:linear-gradient(#7cff9a,#22a04a)}.bb.mp i{background:linear-gradient(#8ab8ff,#2a5ad0)}
+.bb em{position:relative;font-style:normal;font-size:10px;padding-left:4px;text-shadow:0 1px 1px #000}
+.bf{display:flex;gap:3px;flex-wrap:wrap;margin-top:2px}.bf i{font-style:normal;font-size:9px;padding:0 4px;border-radius:6px;background:#ffd23f;color:#1a1016}
+.pstar{color:#ffd23f;font-size:11px;letter-spacing:-1px}
+.btmenu{min-height:120px}
+.btcmd{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.btcmd button,.btlist button{min-height:48px;border:2px solid #e8e8e8;border-radius:6px;background:linear-gradient(#24347a,#0e1850);color:#fff;font-size:16px;font-weight:700;font-family:"Gowun Batang",serif}
+.btcmd button:active,.btlist button:active{background:#3a52b0}
+.btcmd button[disabled],.btlist button[disabled]{opacity:.4}
+.bthint{font-size:11px;color:#99a;text-align:center;margin-top:4px}
+.btlist{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:170px;overflow-y:auto}
+.btlist button{min-height:42px;font-size:13px;display:flex;align-items:center;gap:5px;padding:2px 6px;text-align:left}
+.btlist img{width:24px;height:24px;image-rendering:pixelated}.btlist b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btlist span{font-size:11px;color:#9cf;white-space:nowrap}.btlist i{font-style:normal;font-size:10px}
+.btback{width:100%;margin-top:6px;min-height:36px}
+.btwait{text-align:center;color:#99a;padding:40px 0}
+.btres{text-align:center;color:#fff;padding:6px;border:2px solid #e8e8e8;border-radius:6px;background:linear-gradient(#1c2a6a,#0c1440)}
+.btres .big{font-size:26px;font-weight:700;font-family:"Gowun Batang",serif;color:#ffd23f;text-shadow:0 2px 0 #000}
+.btres.lose .big{color:#ff8a8a}.btres .lvup{color:#7cff9a;font-weight:700;margin:4px 0}.btres .btn{width:100%;margin-top:8px}
+body.inbattle #top,body.inbattle #nav{pointer-events:none}
+/* 던전 */
+.dgbg{position:absolute;inset:0;opacity:.95}
+.dgwrap{position:relative;flex:1;display:flex;flex-direction:column;gap:10px;padding:12px;max-width:560px;width:100%;margin:0 auto;overflow-y:auto;color:#f0e6d0}
+.dghead{padding:8px 10px;border:2px solid #e8e8e8;border-radius:8px;background:rgba(12,10,30,.85)}
+.dghead b{font-size:18px;font-family:"Gowun Batang",serif;color:#ffd23f}
+.dgbars{display:flex;gap:6px;margin:4px 0}.dgbars .bb{flex:1;height:15px}
+.dgtext{padding:10px;border:2px solid #e8e8e8;border-radius:8px;background:linear-gradient(rgba(28,42,106,.92),rgba(12,20,64,.92));min-height:90px;font-size:15px}
+.dgev{text-align:center}.dgic{font-size:40px;line-height:1.2}
+.uqget{margin-top:6px;color:#ffd23f;font-weight:700;text-shadow:0 0 8px #ff8a00}
+.dgshop{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.dgcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.dgcard{min-height:120px;border:2px solid #c8a050;border-radius:10px;background:linear-gradient(#2a2038,#120e1c);color:#ffe9b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:"Gowun Batang",serif;box-shadow:0 4px 12px rgba(0,0,0,.6)}
+.dgcard span{font-size:38px}.dgcard b{font-size:16px}.dgcard i{font-style:normal;font-size:12px;color:#c8b890}
+.dgcard.boss{border-color:#ff4d4d;background:linear-gradient(#4a1020,#1a0610);box-shadow:0 0 18px rgba(255,60,60,.5)}
+.dgcard.elite{border-color:#c07bff}.dgcard.chest{border-color:#ffd23f}.dgcard.spring{border-color:#7fdcff}
+.dgcard:active{transform:scale(.97)}
+/* 동료·스킨 */
+.petgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.petc{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:1px solid #6a4a2a;border-radius:8px;background:rgba(0,0,0,.3);color:#f0e6d0;font-size:12px}
+.petc.on{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.6)}.petc i{font-style:normal;font-size:10px;color:#c8b890}
+.petbig{display:flex;gap:10px;align-items:center}
+.mpline .bar i{background:linear-gradient(#8ab8ff,#2a5ad0)!important}
+.hb.abt{width:54px;height:54px;font-size:11px}.hb.abt.on{border-color:#ffd23f;color:#ffd23f;box-shadow:0 0 10px #ffd23f}
+#hud .hudR{grid-template-columns:54px!important}
+.ic.uq{box-shadow:0 0 0 2px #ff8a00,0 0 12px #ffb000!important}
+@media (orientation:landscape) and (min-width:640px){
+  .btmain{flex-direction:row}.btside{width:min(42%,380px);justify-content:flex-end}
+  #btCv{flex:1;height:auto}
+}
+
+.bb em{display:block;line-height:13px;white-space:nowrap}.dgbars .bb em{line-height:15px}
+
+#hud .hudR{grid-template-columns:repeat(2,54px)!important}

@@ -27,7 +27,7 @@
   const RANK = n => (/Broken|Rusty|Wood|wood|stone|Torn|Soft|Leather|leather|Plain|Small|Light|Short|Bronze|Club/.test(n) ? -2 : 0) + (/Iron|iron|Steel|Metal|Hard|Studded/.test(n) ? 0 : 0) + (/Silver|Mithril|Enhanced|Jeweled|Magic|Magical|Crested|Large|Great|War|Heavy|Long/.test(n) ? 2 : 0) + (/Gold|gold|Golden|Dragon|Adamantite|Flaming|Hellfire|Crown|Rainbow|Giant|OfTheMagi/.test(n) ? 4 : 0) + (/Rainbow|Hellfire|OfTheMagi|Adamantite/.test(n) ? 3 : 0);
   const POOL = {}; for (const c in RX) { POOL[c] = NAMES.filter(n => RX[c].test(n)).sort((a, b) => RANK(a) - RANK(b) || a.localeCompare(b)); }
   SP.iconOf = function (id) {
-    const it = A.ITEM[id]; if (!it) return 0; const p = POOL[it.cat] && POOL[it.cat].length ? POOL[it.cat] : POOL.sword;
+    const it = A.ITEM[id]; if (!it) return 0; if (it.icon) { const n = NAMES.find(x => it.icon.test(x)); if (n) return IDX[n]; } const p = POOL[it.cat] && POOL[it.cat].length ? POOL[it.cat] : POOL.sword;
     const v = +id.split('_')[2] || 0, span = Math.max(1, Math.ceil(p.length / 9 * 1.6)), lo = Math.min(p.length - span, Math.floor(it.grade / 8 * (p.length - span)));
     return IDX[p[Math.max(0, lo) + (v * 7 + it.grade) % span]];
   };

@@ -8,7 +8,7 @@
   A.icon = function (inst) {
     const it = A.ITEM[inst.id || inst], g = it.grade;
     let spk = ''; if (g >= 7) for (let i = 0; i < (g === 8 ? 4 : 2); i++) spk += `<i class="spk" style="left:${12 + i * 22}%;top:${(i * 37) % 78 + 8}%;animation-delay:${i * .35}s"></i>`;
-    return `<div class="ic g${g}">${g === 8 ? '<span class="in"></span>' : ''}<img src="${PX.itemURL(it.id)}" alt="">${spk}</div>`;
+    return `<div class="ic g${g}${it.unique ? ' uq' : ''}">${g === 8 ? '<span class="in"></span>' : ''}<img src="${PX.itemURL(it.id)}" alt="">${spk}</div>`;
   };
   A.matIcon = m => `<div class="ic" style="--gc:${m.boss ? '#ff4d6d' : m.rare ? '#ffd23f' : '#5a3a22'}"><img class="px" src="${PX.matURL(m)}" alt=""></div>`;
   A.gtag = g => `<span class="gtag g${g}">${A.GRADES[g]}</span>`;
@@ -121,24 +121,25 @@
   /* ---------- 탐험 ---------- */
   function renderMapHead() {
     const mi = A.World.mi, M = A.MAPS[mi];
-    $('#mapName').textContent = M.name + (A.World.vill ? ' · ' + A.World.vill.name : ''); const LV = A.mapLv(mi); $('#mapInfo').innerHTML = `${mi + 1} / ${A.MAPS.length} · <span style="color:${LV[0] > A.S.lv + 10 ? '#ff8a8a' : '#a8ffb0'}">몬스터 Lv ${LV[0]}~${LV[1]}</span>`; $('#goTown').style.display = A.World.vill ? 'none' : '';
+    const dg = A.World.dg; $('#mapName').textContent = dg ? `${A.DMAP[dg.id].name} ${dg.floor}층` : M.name + (A.World.vill ? ' · ' + A.World.vill.name : ''); const LV = A.mapLv(mi); if (dg) { const L = A.World.dgLv(), dd = A.DMAP[dg.id]; $('#mapInfo').innerHTML = `${dd.floors ? dg.floor + ' / ' + dd.floors + '층' : '혼돈의 탑'} · <span style="color:${L > A.S.lv + 5 ? '#ff8a8a' : '#8fffb0'}">몬스터 Lv ${L}</span>`; } else $('#mapInfo').innerHTML = `${mi + 1} / ${A.MAPS.length} · <span style="color:${LV[0] > A.S.lv + 10 ? '#ff8a8a' : '#a8ffb0'}">몬스터 Lv ${LV[0]}~${LV[1]}</span>`; $('#goTown').style.display = A.World.vill ? 'none' : ''; $('#goTown').textContent = A.World.dg ? '🚪 던전 나가기' : '🏠 마을로';
     $('#mapDots').innerHTML = A.MAPS.map((m, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('');
   }
   A.on('mapchange', () => { if (cur === 'explore') renderMapHead(); });
-  const moveMap = d => { const ni = (A.World.mi + d + A.MAPS.length) % A.MAPS.length; A.World.enter(ni, d > 0 ? 'left' : 'right'); A.audio('tap'); A.toast(A.MAPS[ni].name); };
+  const moveMap = d => { if (A.World.dg) return A.toast('던전에서는 계단으로만 움직여요. 나가려면 「던전 나가기」'); const ni = (A.World.mi + d + A.MAPS.length) % A.MAPS.length; A.World.enter(ni, d > 0 ? 'left' : 'right'); A.audio('tap'); A.toast(A.MAPS[ni].name); };
   $('#mapPrev').onclick = () => moveMap(-1); $('#mapNext').onclick = () => moveMap(1);
   // 맵 위 버튼: 물약·자동 물약·스킬
   const iconIdx = rx => { const n = window.TILES.iconNames, i = n.findIndex(x => rx.test(x)); return i < 0 ? 0 : i; };
   const iconImg = rx => { const c = document.createElement('canvas'); c.width = c.height = 32; A.SPR.drawIcon(c.getContext('2d'), iconIdx(rx), 0, 0, 32); return c.toDataURL(); };
   function buildHud() {
-    $('#hPot1 i').style.backgroundImage = `url(${iconImg(/^PotionRed|^Potion/)})`; $('#hPot2 i').style.backgroundImage = `url(${iconImg(/^PotionPurple|^PotionBlue|^Potion/)})`;
+    $('#hPot1 i').style.backgroundImage = `url(${iconImg(/^PotionRed|^Potion/)})`; $('#hPot2 i').style.backgroundImage = `url(${iconImg(/^PotionPurple|^PotionBlue|^Potion/)})`; $('#hPot3 i').style.backgroundImage = `url(${iconImg(/^PotionTallGold|^PotionGold|^LightChalice/)})`;
     buildSkBar();
     $('#hSk').onclick = e => { const b = e.target.closest('[data-sk]'); if (b) { A.World.useSkill(+b.dataset.sk); A.emit('hud'); } };
     $('#hPot1').onclick = () => { if (!A.World.potion('pot1')) A.toast('작은 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
+    $('#hPot3').onclick = () => { if (!A.World.potion('elixir')) A.toast('엘릭서가 없어요. 상점·던전 상자에서'); else { A.audio('great'); tick1s(); } };
     $('#hPot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
     $('#hStat').onclick = () => { A.audio('tap'); A.openStats(); };
     $('#hAuto').onclick = () => { A.S.autoPot = !A.S.autoPot; A.save(); A.toast(A.S.autoPot ? '체력이 35% 아래로 떨어지면 물약을 자동으로 마셔요' : '자동 물약을 껐어요'); A.emit('hud'); };
-    $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); const v = A.VILLAGES[A.S.home || 0]; A.World.enter(v.map); A.toast(v.name + '(으)로 돌아왔어요'); };
+    $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); if (A.World.dg) { A.World.exitDungeon(); return A.toast('던전에서 나왔어요'); } const v = A.VILLAGES[A.S.home || 0]; A.World.enter(v.map); A.toast(v.name + '(으)로 돌아왔어요'); };
   }
   const skIc = {};
   A.skillIcon = sk => skIc[sk.id] || (skIc[sk.id] = iconImg(sk.ic));
@@ -173,10 +174,10 @@
   };
   A.on('hud', () => {
     if (cur !== 'explore') return; const S = A.S;
-    $('#hPot1 b').textContent = S.cons.pot1 || 0; $('#hPot2 b').textContent = S.cons.pot2 || 0; $('#hAuto').classList.toggle('on', !!S.autoPot);
+    $('#hPot1 b').textContent = S.cons.pot1 || 0; $('#hPot2 b').textContent = S.cons.pot2 || 0; $('#hPot3 b').textContent = S.cons.elixir || 0; $('#hPot3').style.display = S.cons.elixir ? '' : 'none'; $('#hAuto').classList.toggle('on', !!S.autoPot);
     document.querySelectorAll('#hSk [data-sk]').forEach(b => { const k2 = A.World.SK[S.skbar[+b.dataset.sk]]; if (!k2) return; const cd = A.World.cd[k2.id] || 0; b.style.setProperty('--p', (cd / k2.cd * 100) + '%'); b.querySelector('.cdv').textContent = cd > 0 ? Math.ceil(cd) : ''; });
     const sb = $('#hStat'); sb.classList.toggle('on', !!S.sp); sb.querySelector('b').textContent = S.sp ? S.sp : '';
-    const t = A.World.task, bb = $('#bossBar'), fb = t && t.type === 'fight' && t.mon.boss ? t.mon : null; bb.hidden = !fb; if (fb) { $('#bossName').textContent = '필드 보스 ' + fb.name + ' Lv' + fb.lv; $('#bossHp').style.width = Math.max(0, t.mf.hp / t.mf.maxHp * 100) + '%'; }
+    const t = A.World.task, bb = $('#bossBar'), fb = t && t.type === 'fight' && t.mon.boss ? t.mon : null; bb.hidden = !fb; if (fb) { $('#bossName').textContent = (fb.dgBoss ? '던전 보스 ' : '필드 보스 ') + fb.name + ' Lv' + fb.lv; $('#bossHp').style.width = Math.max(0, t.mf.hp / t.mf.maxHp * 100) + '%'; }
     const st = A.stat(), hp = S.hp == null ? st.hp : S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp);
   });
   A.on('autopot', () => A.toast('자동 물약을 마셨어요'));
@@ -188,7 +189,8 @@
     const boss = W.mons.find(m => m.boss && m.alive), d = A.daily(), dn = d.q.filter(q => q.done).length;
     const html = (bl.length ? bl.map(b => `<span class="bchip">${esc(b.f.name)} ${Math.ceil(b.left / 60000)}분</span>`).join('') : '') + '|' +
       `<div class="qt"><b>📜 마을 퀘스트</b>${vq.length ? vq.slice(0, 2).map(({ x, q }) => { const st = A.vqState(x.id), p = q.t === 'deliver' ? Math.min(q.n, S.mats[q.mat] || 0) : st.p; return `<div class="${p >= q.n ? 'ok' : ''}">${esc(x.name)} · ${esc(q.text)} <b>${p}/${q.n}</b></div>`; }).join('') : '<div class="muted">모든 마을 퀘스트 완료!</div>'}</div>` +
-      `<div class="qt"><b>⚔ 필드 보스</b><div class="${boss ? 'warn' : ''}">${boss ? `「${esc(boss.name)}」 등장! 작은 지도의 깜빡이는 점` : `${Math.max(0, Math.ceil(W.bossT))}초 뒤 등장${W.night() ? ' · 밤 축제 2배' : ''}`}</div></div>` +
+      (W.dg ? `<div class="qt"><b>🏰 ${esc(A.DMAP[W.dg.id].name)} ${W.dg.floor}층</b><div class="${boss || W.portal ? 'warn' : ''}">${W.portal ? (W.portal.kind === 'exit' ? '출구가 열렸어요!' : '계단이 열렸어요! 빛나는 곳으로') : boss ? `보스 「${esc(boss.name)}」 등장!` : `처치 ${W.dg.kills}/${W.dg.need} · 몬스터 Lv ${W.dgLv()}`}</div></div>` :
+      `<div class="qt"><b>⚔ 필드 보스</b><div class="${boss ? 'warn' : ''}">${boss ? `「${esc(boss.name)}」 등장! 작은 지도의 깜빡이는 점` : `${Math.max(0, Math.ceil(W.bossT))}초 뒤 등장${W.night() ? ' · 밤 축제 2배' : ''}`}</div></div>`) +
       `<div class="qt"><b>☀ 오늘의 퀘스트</b><div>${dn}/${d.q.length} 완료 · 모험가 길드</div></div>`;
     if (html === sideKey) return; sideKey = html; const [b1, b2] = html.split('|');
     $('#buffs').innerHTML = b1; $('#qtrack').innerHTML = b2;
@@ -300,7 +302,36 @@
   let bagTab = 'gear';
   function equip(u) { const inst = A.findItem(u); if (!inst) return; const it = A.ITEM[inst.id]; A.S.equip[it.slot] = u; A.invalidate(); A.S.hp = Math.min(A.stat().hp, A.S.hp == null ? A.stat().hp : A.S.hp); A.save(); A.emit('equipchange'); A.toast(it.name + ' 장착!'); if (cur === 'bag') renderBag(); }
   A.equip = equip;
+  /* ---------- 가방: 장비 / 동료(펫) / 스킨 ---------- */
+  const tap = () => A.audio('tap');
+  let bagMode = 'eq';
+  const bagTabs = () => `<div class="chips wide" id="bagTabs">${[['eq', '장비·재료'], ['pet', '동료 ' + ((A.S.pets || []).length)], ['skin', '스킨 ' + ((A.S.skins || []).length)]].map(([k, n]) => `<button class="chip ${bagMode === k ? 'on' : ''}" data-bm="${k}">${n}</button>`).join('')}</div>`;
   function renderBag() {
+    if (bagMode === 'pet') renderPets(); else if (bagMode === 'skin') renderSkins(); else renderBagEq();
+    $('#scr-bag').insertAdjacentHTML('afterbegin', bagTabs());
+    $('#bagTabs').onclick = e => { const b = e.target.closest('[data-bm]'); if (!b) return; bagMode = b.dataset.bm; tap(); renderBag(); };
+  }
+  A.openBag = m => { bagMode = m || 'eq'; A.show('bag'); };
+  const monImg = (t, sz = 64) => `<img class="px" src="${A.SPR.monURL(t[0], t[1], t[2], sz) || ''}" width="${sz}" height="${sz}" alt="">`;
+  function renderPets() {
+    const S = A.S, P = S.pets || [], act = A.activePet();
+    const eggs = Object.entries(A.EGGS).map(([k, e]) => `<div class="lrow"><div class="info"><b>${e.name}</b> ×${S.cons[k] || 0}<div class="muted">${e.w.map((w, i) => w ? A.PET_STAR[i] + ' ' + w + '%' : '').filter(Boolean).join(' · ')}</div></div><button class="btn ${S.cons[k] > 0 ? 'gold' : ''}" data-hatch="${k}" ${S.cons[k] > 0 ? '' : 'disabled'}>부화</button></div>`).join('');
+    $('#scr-bag').innerHTML = `<div class="win"><div class="ttl">함께 싸우는 동료 <span>${act ? esc(act.name) : '없음'}</span></div>
+      ${act ? (() => { const st = A.petStat(act); return `<div class="petbig">${monImg(A.petType(act), 96)}<div><b>${esc(act.name)}</b> <span class="pstar">${A.PET_STAR[act.star]}</span><div>Lv.${act.lv} · 경험치 ${fmt(act.exp)}/${fmt(A.petNeed(act.lv))}</div><div class="muted">공격 ${fmt(st.atk)} · 방어 ${fmt(st.def)} · 체력 ${fmt(st.hp)}</div><div class="muted">기술: ${A.PET_SKILLS.filter(k => k.st <= act.star).map(k => k.name).join(', ')}</div></div></div>`; })() : '<p class="muted">동료가 없어요. 알을 부화하거나, 싸워 이긴 몬스터가 가끔 동료가 되고 싶어 해요!</p>'}</div>
+      <div class="win"><div class="ttl">알 부화 <span>알은 상점·필드·던전에서</span></div>${eggs}</div>
+      <div class="win"><div class="ttl">내 동료 <span>${P.length}마리</span></div><div class="petgrid">${P.slice().sort((a, b) => b.star - a.star || b.lv - a.lv).map(p => `<button class="petc ${p.u === S.pet ? 'on' : ''}" data-pu="${p.u}">${monImg(A.petType(p), 56)}<b>${esc(p.name)}</b><span class="pstar">${A.PET_STAR[p.star]}</span><i>Lv.${p.lv}</i></button>`).join('') || '<p class="muted">아직 없어요</p>'}</div>
+      ${P.length ? '<p class="muted">누르면 데리고 다닐 동료로 정해요 (길게 생각 말고 별이 많은 동료가 세요). 맵에서 나를 따라다니고 전투에서 같이 싸워요.</p>' : ''}${P.length > 1 ? '<button class="btn" id="petRel" style="width:100%">데리고 있는 동료 말고 가장 약한 동료 보내 주기 (경험치 나눠 주기)</button>' : ''}</div>`;
+    $('#scr-bag').querySelectorAll('[data-hatch]').forEach(b => b.onclick = () => { const p = A.hatch(b.dataset.hatch); if (!p) return; A.audio('great'); A.burst(p.star + 2); A.modal(`<div class="result"><div class="ttl" style="justify-content:center">알이 깨어났어요!</div>${monImg(A.petType(p), 112)}<p><b>${esc(p.name)}</b> <span class="pstar">${A.PET_STAR[p.star]}</span></p><button class="btn gold" data-close style="width:100%">반가워!</button></div>`); renderBag(); });
+    $('#scr-bag').querySelectorAll('[data-pu]').forEach(b => b.onclick = () => { S.pet = +b.dataset.pu; A.save(); tap(); A.toast(A.activePet().name + '와(과) 함께해요!'); renderBag(); });
+    const rel = $('#petRel'); if (rel) rel.onclick = () => { const w = P.filter(p => p.u !== S.pet).sort((a, b) => a.star - b.star || a.lv - b.lv)[0]; if (!w || !act) return; S.pets = P.filter(p => p !== w); A.petGainExp(act, A.petNeed(w.lv) * w.star * .5); A.save(); A.toast(w.name + '을(를) 보내 주고 경험치를 나눠 받았어요'); renderBag(); };
+  }
+  function renderSkins() {
+    const S = A.S; S.skins = S.skins || [];
+    $('#scr-bag').innerHTML = `<div class="win"><div class="ttl">스킨 <span>모양만 바뀌고 능력치는 그대로</span></div><div class="petgrid">${[{ id: '', name: '스킨 없음 (장비 모양)', desc: '' }, ...A.SKINS.filter(k => S.skins.includes(k.id))].map(k => { const lk = k.id ? (() => { const o = S.skin; S.skin = k.id; const l = A.myLook(); S.skin = o; return l; })() : (() => { const o = S.skin; S.skin = ''; const l = A.myLook(); S.skin = o; return l; })(); return `<button class="petc ${(S.skin || '') === k.id ? 'on' : ''}" data-sk="${k.id}">${A.charImg(lk, 64)}<b>${esc(k.name)}</b><i>${esc(k.desc || '')}</i></button>`; }).join('')}</div>
+      <p class="muted">새 스킨은 시작의 마을 「의상실」에서 사요. 「천사의 빛」은 망령의 지하묘지 첫 정복, 「마왕의 그림자」는 혼돈의 탑 30층 보상!</p></div>`;
+    $('#scr-bag').querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { S.skin = b.dataset.sk; A.save(); tap(); A.emit('look'); refreshTop(); renderBag(); });
+  }
+  function renderBagEq() {
     const S = A.S, eq = A.equipped(), st = A.stat(), eqU = new Set(Object.values(S.equip));
     const items = S.items.slice().sort((a, b) => A.ITEM[b.id].grade - A.ITEM[a.id].grade || A.itemScore(b) - A.itemScore(a));
     const mats = Object.keys(S.mats).filter(id => S.mats[id] > 0 && A.MAT[id]).sort((a, b) => A.MAT[a].map - A.MAT[b].map);

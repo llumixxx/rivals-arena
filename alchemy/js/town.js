@@ -18,11 +18,11 @@
   A.openTown = (s, arg, fw) => { sub = s; subArg = arg; fromWorld = !!fw; A.show('town'); };
   A.renderTown = function () {
     if (sub === 'fame') { sub = null; A.renderTown(); return A.openFame(); }
-    if (sub) { cancelAnimationFrame(fishRaf); return ({ shop, smith, enchant, raid, arena, guild, skill, chief, inn, spec, wagon, event })[sub](); }
+    if (sub) { cancelAnimationFrame(fishRaf); return ({ shop, smith, enchant, raid, arena, guild, skill, chief, inn, spec, wagon, event, dungeon, costume })[sub](); }
     const v = curV(); A.setVillageNPC(v);
-    const vlist = v.id ? [['chief', '마을 퀘스트'], ['spec', v.food.name + ' · 지역 희귀 재료'], ['event', v.evName], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['shop', '재료·물약·마법부여석'], ['smith', '장비 강화'], ['skill', '직업 스킬 배우기']] : null;
+    const vlist = v.id ? [['dungeon', '던전 · ' + A.DUNGEONS.filter(d => d.vill === v.id).map(d => d.name).join(', ')], ['chief', '마을 퀘스트'], ['spec', v.food.name + ' · 지역 희귀 재료'], ['event', v.evName], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['shop', '재료·물약·마법부여석'], ['smith', '장비 강화'], ['skill', '직업 스킬 배우기']] : null;
     el().innerHTML = `<div class="win"><div class="ttl">${esc(v.name)} <span>${A.World.vill ? '지금 있는 마을' : '귀환 장소'}</span></div><div class="muted">NPC를 눌러 말을 걸어요 · 다른 마을은 역마차로</div></div>` +
-      (vlist || [['chief', '마을 퀘스트'], ['event', v.evName + ' (하루 3번 무료)'], ['spec', v.food.name + ' · 희귀 재료'], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['skill', '직업 스킬 배우기 (힘·민첩·지식·방어·체력·운)'], ['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']]).map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
+      (vlist || [['dungeon', '던전 · 고블린 동굴 · 혼돈의 탑'], ['costume', '스킨(코스튬) 사기'], ['chief', '마을 퀘스트'], ['event', v.evName + ' (하루 3번 무료)'], ['spec', v.food.name + ' · 희귀 재료'], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['skill', '직업 스킬 배우기 (힘·민첩·지식·방어·체력·운)'], ['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']]).map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
     el().querySelectorAll('[data-k]').forEach(b => b.onclick = () => { A.audio('tap'); sub = b.dataset.k; subArg = null; A.renderTown(); el().scrollTop = 0; });
   };
   const head = (k, text) => `<button class="btn" id="tBack" style="margin-bottom:6px">← 마을</button><div class="win row" style="flex-wrap:nowrap;align-items:flex-start"><img class="px" src="${PX.charURL(NPC[k][1])}" width="48" height="72" alt=""><div style="flex:1"><b>${NPC[k][0]}</b><div class="say">${text}</div></div></div>`;
@@ -36,6 +36,8 @@
     inn: v => ['여관 주인 ' + ['마샤', '폴', '루루', '베아'][v.id], { g: 'f', hair: 'redhead', hs: 1, face: 'smile', cloth: 'red' }],
     spec: v => ['특산물 상인 ' + ['보니', '치코', '에코', '렌'][v.id], { g: 'm', hair: 'chestnut', hs: 2, face: 'smile', cloth: 'forest' }],
     wagon: () => ['마부 토비', { g: 'm', hair: 'dark_brown', hs: 4, face: 'basic', cloth: 'brown' }],
+    dungeon: v => ['던전 안내인 ' + ['가렛', '보리스', '아리아', '크로우'][v.id], { g: v.id === 2 ? 'f' : 'm', hair: 'gray', hs: 1, face: 'smug', armor: 4, helm: 3, weapon: null }],
+    costume: () => ['재봉사 릴리', { g: 'f', hair: 'pink', hs: 3, face: 'wink', cloth: 'rose' }],
     event: v => [v.evName + ' 관리인', { g: 'f', hair: 'purple', hs: 2, face: 'wink', cloth: 'purple' }]
   };
   const curV = () => (A.World && A.World.vill) || A.VILLAGES[A.S.home || 0];
@@ -178,6 +180,32 @@
     el().querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { if (S.gold < cost) return A.toast('골드가 모자라요'); if (!(S.cons.rune > 0)) return A.toast('마법부여석이 없어요'); S.gold -= cost; S.cons.rune--; S.bossCall[+b.dataset.bc] = 1; A.save(); A.refreshTop(); A.audio('great'); A.toast(A.MAPS[+b.dataset.bc].name + '에 가면 보스가 나타나요!'); altar(); });
   }
 
+  /* ---------- 던전 입구 ---------- */
+  function dungeon() {
+    const v = curV(), S = A.S, list = A.DUNGEONS.filter(d => d.vill === v.id);
+    el().innerHTML = head('dungeon', '여기서부터는 진짜 강한 놈들이 나온다. 물약 넉넉히 챙겨! 층마다 몬스터를 잡으면 계단이 열리고, 마지막 층엔 보스가 있어.') + list.map(d => {
+      const rec = d.floors ? d.lv[0] : 50, cl = (S.dclear || {})[d.id] || 0, us = A.uniquesFrom(d.id).map(id => A.ITEM[id]);
+      return `<div class="win dgent"><div class="ttl">${esc(d.name)} <span>${d.floors ? d.floors + '층 · 몬스터 Lv ' + d.lv.join('~') : '끝없는 층 · 최고 ' + (S.towerBest || 0) + '층'}</span></div><p>${esc(d.desc)}</p>
+        <p class="muted">${d.floors ? `정복 ${cl}번 · 보스: ${esc(d.bossName)}` : '층마다 강해짐 · 5층마다 수문장, 10층마다 전설의 알, 30층에 특별 스킨'}</p>
+        <div class="row" style="flex-wrap:wrap;gap:4px">${us.map(u => `<span class="chip" title="${esc(u.desc)}">${A.gtag(u.grade)} ${esc(u.name)}</span>`).join('')}</div>
+        ${S.lv < rec - 10 ? `<p style="color:#ff8a8a">권장 레벨 ${rec} 이상! 지금은 많이 위험해요</p>` : ''}
+        <button class="btn gold big" data-dg="${d.id}" style="width:100%;margin-top:6px">들어가기</button></div>`;
+    }).join('');
+    bindBack();
+    el().querySelectorAll('[data-dg]').forEach(b => b.onclick = () => { sub = null; fromWorld = false; A.renderTown(); A.show('explore'); if (!A.World.enterDungeon(b.dataset.dg)) A.World.enter(A.World.mi); });
+  }
+  /* ---------- 의상실 (스킨) ---------- */
+  function costume() {
+    const S = A.S; S.skins = S.skins || [];
+    el().innerHTML = head('costume', '어머~ 그 옷 너무 평범하다! 여기서 골라 봐. 능력치는 그대로, 멋만 확 바뀌어!') + `<div class="win"><div class="petgrid">${A.SKINS.map(k => { const own = S.skins.includes(k.id), o = S.skin; S.skin = k.id; const lk = A.myLook(); S.skin = o;
+      return `<div class="petc ${S.skin === k.id ? 'on' : ''}">${A.charImg(lk, 72)}<b>${esc(k.name)}</b><i>${esc(k.desc)}</i>${own ? `<button class="btn" data-wear="${k.id}">${S.skin === k.id ? '입는 중' : '입기'}</button>` : k.id === 'angel' || k.id === 'demon' ? '<i>던전 보상</i>' : `<button class="btn gold" data-buy="${k.id}">${fmt(k.price)}G</button>`}</div>`; }).join('')}</div>
+      <button class="btn" id="cOff" style="width:100%;margin-top:6px">스킨 벗기 (장비 모양으로)</button></div>`;
+    bindBack();
+    el().querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const k = A.SKINMAP[b.dataset.buy]; if (S.gold < k.price) return A.toast('골드가 모자라요'); S.gold -= k.price; S.skins.push(k.id); S.skin = k.id; A.save(); A.refreshTop(); A.audio('great'); A.toast(k.name + ' 스킨을 입었어요!'); costume(); });
+    el().querySelectorAll('[data-wear]').forEach(b => b.onclick = () => { S.skin = b.dataset.wear; A.save(); A.refreshTop(); A.audio('tap'); costume(); });
+    $('#cOff').onclick = () => { S.skin = ''; A.save(); A.refreshTop(); costume(); };
+  }
+
   /* ---------- 스킬 스승 (직업별) ---------- */
   let skCls = 'str';
   function skill() {
@@ -202,7 +230,7 @@
 
   /* ---------- 상점 ---------- */
   let shopTab = 'mat', shopMap = 0;
-  const CONS = [['pot1', '작은 물약', '체력 35% 회복', L => 30 + L * 3], ['pot2', '큰 물약', '체력 80% 회복', L => 120 + L * 10], ['rune', '마법부여석', '스킬 새기기에 필요', () => 300]];
+  const CONS = [['pot1', '작은 물약', '체력 35% 회복', L => 30 + L * 3], ['pot2', '큰 물약', '체력 70% 회복', L => 120 + L * 10], ['elixir', '엘릭서', '체력 모두 회복 + 스킬 쿨타임 초기화', L => 800 + L * 60], ['egg1', '평범한 알', '부화하면 동료! (가방 → 동료)', L => 1500 + L * 60], ['egg2', '반짝이는 알', '★★~★★★★★ 동료', L => 20000 + L * 400], ['rune', '마법부여석', '스킬 새기기에 필요', () => 300]];
   function shop() {
     const S = A.S, L = S.lv; let body = '';
     if (shopTab === 'mat') body = `<div class="chips" id="smap">${A.MAPS.map((m, i) => `<button class="chip ${i === shopMap ? 'on' : ''}" data-m="${i}">${m.name}</button>`).join('')}</div>` + A.MAPS[shopMap].matIds.slice(0, 7).map(id => { const m = A.MAT[id], p = A.matPrice(m); return `<div class="lrow">${A.matIcon(m)}<div class="info"><div>${esc(m.name)}</div><div class="muted">${A.TAGN[m.tag]}${m.el ? ' · ' + A.ELN[m.el] : ''} · 가진 수 ${S.mats[id] || 0}</div></div><span class="price">${p}G</span><button class="btn" data-b="${id}" data-n="1">1</button><button class="btn" data-b="${id}" data-n="10">10</button></div>`; }).join('') + `<p class="muted">희귀 재료(★)는 맵에서만 나와요.</p>`;

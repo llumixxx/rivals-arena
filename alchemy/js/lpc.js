@@ -34,6 +34,7 @@
   // 무기 그림에 들어 있는 동작만 써야 무기가 사라지지 않음 (석궁·지팡이는 찌르기 그림뿐)
   L.ANIM_OF = cat => ({ bow: 'shoot', crossbow: 'thrust', gun: 'shoot', spear: 'thrust', staff: 'thrust', tome: 'spellcast', dagger: 'thrust' })[cat] || 'slash';
   const FACEMAP = { basic: 'neutral', smile: 'happy', wink: 'happy2', cat: 'blush', tongue: 'happy2', sleepy: 'closing', angry: 'angry', shock: 'shock', smug: 'eyeroll', cry: 'sad', heart: 'blush', star: 'happy', cool: 'look_r', dizzy: 'closed', rainbow: 'happy2' };
+  function pushWeapon(P, look) { if (look.weapon && look.weapon.id && A.ITEM && A.ITEM[look.weapon.id]) { const it = A.ITEM[look.weapon.id], list = WEAP[it.cat] || ['arming'], v = (+look.weapon.id.split('_')[2] || 0); if (list.length) { const wk = it.grade >= 6 && list.length > 1 ? list[list.length - 1] : list[v % list.length]; P.push(['w_' + wk, 'metal', METAL[it.grade], it.grade]); } } }
   // look → 조각 목록 [[키, 재질 색]]
   L.parts = function (look) {
     const g = look.g === 'f' ? 'f' : 'm', P = [], gc = v => v != null && v >= 0;
@@ -42,7 +43,7 @@
       P.push(['mhead_' + mb.head]);
       if (mb.armor != null) { P.push(['plate_m', 'metal', METAL[mb.armor]]); P.push(['platelegs_m', 'metal', METAL[mb.armor]]); } else if (!mb.body) { P.push(['pants_m', 'cloth', 'brown']); }
       if (mb.helm) P.push(['helm_' + mb.helm, 'metal', METAL[mb.armor || 0]]);
-      if (mb.weapon) P.push(['w_' + mb.weapon, 'metal', METAL[mb.armor || 0]]);
+      if (mb.weapon) P.push(['w_' + mb.weapon, 'metal', METAL[mb.armor || 0]]); else if (look.weapon) pushWeapon(P, look);
       if (mb.shield) P.push(['shield_round', 'metal', 'iron']);
       return P;
     }
@@ -61,7 +62,7 @@
     if (gc(look.helm)) { P.push(['helm_' + HELMS[look.helm], 'metal', METAL[look.helm]]); if (look.helm >= 7) P.push(['hacc_plumage', 'cloth', look.helm === 8 ? 'purple' : 'red']); }
     else { P.push(['hair_' + g + ((look.hs || 0) % 6), 'hair', look.hair || 'dark_brown']); if (look.hat && look.hat.kind === 'wizard') P.push(['wizard']); }
     if (gc(look.shield)) P.push([look.shield >= 6 ? 'shield_heater' : look.shield >= 3 ? 'shield_kite' : 'shield_round', 'metal', METAL[look.shield]]);
-    if (look.weapon && look.weapon.id && A.ITEM && A.ITEM[look.weapon.id]) { const it = A.ITEM[look.weapon.id], list = WEAP[it.cat] || ['arming'], v = (+look.weapon.id.split('_')[2] || 0); if (list.length) { const wk = it.grade >= 6 && list.length > 1 ? list[list.length - 1] : list[v % list.length]; P.push(['w_' + wk, 'metal', METAL[it.grade], it.grade]); } }
+    pushWeapon(P, look);
     return P;
   };
   // 한 동작 전체 시트 조립 (방향 4줄 × 프레임), 칸 크기는 가장 큰 조각에 맞춤
