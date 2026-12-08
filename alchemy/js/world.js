@@ -58,11 +58,11 @@
   const VY = 1150;
   const BLD = [
     ['town_buildings', 0, 0, 415, 128, 80, 1376, 64], ['housey', 0, 0, 384, 192, 560, 1376, 96], ['building11', 0, 0, 325, 177, 1000, 1376, 96],
-    ['tent', 0, 0, 128, 160, 112, 1700, 70], ['wood_and_bronze_house', 0, 0, 96, 96, 420, 1700, 50], ['windmill', 0, 0, 224, 320, 1100, 1730, 90]
+    ['tent', 0, 0, 128, 160, 112, 1670, 70], ['wood_and_bronze_house', 0, 0, 96, 96, 420, 1670, 50], ['windmill', 0, 0, 224, 320, 1100, 1700, 90]
   ];
-  const DECO = [['lpc-well', 0, 0, 64, 64, 870, 1540], ['barrel', 0, 0, 32, 64, 108, 1400], ['barrel', 64, 0, 64, 64, 515, 1400], ['crossed_swords', 0, 0, 96, 64, 170, 1316], ['campfire', 0, 0, 32, 32, 330, 1520], ['barrel', 0, 0, 32, 64, 540, 1720], ['chests', 0, 0, 32, 32, 402, 1404], ['signs', 32, 0, 32, 32, 300, 1330], ['signs', 64, 0, 32, 32, 436, 1330]];
+  const DECO = [['lpc-well', 0, 0, 64, 64, 870, 1540], ['barrel', 0, 0, 32, 64, 108, 1400], ['barrel', 64, 0, 64, 64, 515, 1400], ['crossed_swords', 0, 0, 96, 64, 170, 1316], ['campfire', 0, 0, 32, 32, 330, 1520], ['barrel', 0, 0, 32, 64, 540, 1690], ['chests', 0, 0, 32, 32, 402, 1404], ['signs', 32, 0, 32, 32, 300, 1330], ['signs', 64, 0, 32, 32, 436, 1330]];
   // NPC: [키, x, y, 간판]
-  const NPCPOS = [['smith', 230, 1404, '대장간'], ['shop', 440, 1404, '상점'], ['guild', 676, 1404, '모험가 길드'], ['fame', 1162, 1404, '기록관 · 명예의 전당'], ['raid', 176, 1724, '레이드 본부'], ['enchant', 468, 1724, '마법부여의 집'], ['arena', 760, 1724, '수련장']];
+  const NPCPOS = [['smith', 230, 1404, '대장간'], ['shop', 440, 1404, '상점'], ['guild', 676, 1404, '모험가 길드'], ['fame', 1162, 1404, '기록관 · 명예의 전당'], ['raid', 176, 1694, '레이드 본부'], ['enchant', 468, 1694, '마법부여의 집'], ['arena', 760, 1694, '수련장']];
   World.npcs = [];
   const inVillage = () => World.mi === 0;
 
@@ -115,13 +115,13 @@
     if (mi === 0) {
       BLD.forEach(b => { objs.push({ name: 'bld', o: [b[0], b[1], b[2], b[3], b[4]], sh: b[0], x: b[5] + b[3] / 2, y: b[6], bld: 1, anim: b[0] === 'windmill' }); World.blocks.push([b[5] + 4, b[6] - b[7], b[5] + b[3] - 4, b[6] - 2]); });
       DECO.forEach(d => { objs.push({ name: d[0] === 'campfire' ? 'campfire' : 'deco', o: [d[0], d[1], d[2], d[3], d[4]], sh: d[0], x: d[5], y: d[6] }); if (d[0] === 'lpc-well') World.blocks.push([d[5] - 30, d[6] - 30, d[5] + 30, d[6]]); if (d[0] === 'campfire') lights.push({ x: d[5], y: d[6] - 10, r: 70, c: 'rgba(255,170,70,' }); });
-      for (let x = 620; x <= 900; x += 32) { objs.push({ name: 'deco', o: ['fence', 0, 0, 32, 32], sh: 'fence', x, y: 1640 }); }
+      for (let x = 620; x <= 900; x += 32) { objs.push({ name: 'deco', o: ['fence', 0, 0, 32, 32], sh: 'fence', x, y: 1610 }); }
       NPCPOS.forEach(([key, x, y, sign]) => World.npcs.push({ key, x, y, sign }));
     }
     const sheetOf = o => (o[0] === 'outside' && B.sheet) ? B.sheet : o[0];
     const place = (name, tx, ty, force) => { const o = O[name]; if (!o) return false; const cw = Math.max(1, Math.round(o[3] / TS * .6)); for (let x = tx; x < tx + cw; x++) if (x >= MW || (!force && occ[ty * MW + x])) return false; for (let x = tx; x < tx + cw; x++) occ[ty * MW + x] = 1; const ob = { name, o, sh: sheetOf(o), x: tx * TS + cw * TS / 2 + (R() - .5) * 8, y: ty * TS + 28, flip: R() < .5 && !/torch|fire|grave|cross|tomb|moai|pillar/.test(name) }; objs.push(ob); if (name === 'torch' || name === 'fire') lights.push({ x: ob.x, y: ob.y - 34, r: 90, c: 'rgba(255,170,70,' }); return true; };
-    for (let x = 0; x < MW; x += 2) { place(B.edge[(x / 2) % 2], x, 1 + (R() * 2 | 0), true); if (x % 4 === 0) place(B.edge[1], x, MH - 1, true); }
-    for (let y = 4; y < MH - 2; y += 3) { place(B.edge[0], 0, y, true); place(B.edge[1], MW - 2, y, true); }
+    for (let x = 0; x < MW; x += 2) { place(B.edge[(x / 2) % 2], x, 1 + (R() * 2 | 0), true); if (x % 4 === 0 && mi !== 0) place(B.edge[1], x, MH - 1, true); }
+    for (let y = 4; y < (mi === 0 ? VY / TS - 1 : MH - 2); y += 3) { place(B.edge[0], 0, y, true); place(B.edge[1], MW - 2, y, true); }
     B.objs.forEach(([n, c]) => { for (let i = 0, t = 0; i < c && t < 200; t++) if (place(n, 2 + (R() * (MW - 5) | 0), 3 + (R() * (MH - 6) | 0))) i++; });
     if (B.pools.some(p => p[0] === 'lava' || p[0] === 'voidlava')) for (let i = 0; i < grid.water.length; i += 37) if (grid.water[i]) lights.push({ x: (i % MW) * TS + 16, y: (i / MW | 0) * TS + 16, r: 110, c: biome === 'abyss' ? 'rgba(170,80,255,' : 'rgba(255,110,30,' });
     // 채집 지점 (돌 14 + 풀 14)
