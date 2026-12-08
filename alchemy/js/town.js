@@ -18,9 +18,11 @@
   A.openTown = (s, arg, fw) => { sub = s; subArg = arg; fromWorld = !!fw; A.show('town'); };
   A.renderTown = function () {
     if (sub === 'fame') { sub = null; A.renderTown(); return A.openFame(); }
-    if (sub) return ({ shop, smith, enchant, raid, arena, guild, skill })[sub]();
-    el().innerHTML = `<div class="win"><div class="ttl">마을</div><div class="muted">NPC를 눌러 말을 걸어요</div></div>` +
-      [['skill', '지식과 골드로 새 스킬을 배워요'], ['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']].map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
+    if (sub) { cancelAnimationFrame(fishRaf); return ({ shop, smith, enchant, raid, arena, guild, skill, chief, inn, spec, wagon, event })[sub](); }
+    const v = curV(); A.setVillageNPC(v);
+    const vlist = v.id ? [['chief', '마을 퀘스트'], ['spec', v.food.name + ' · 지역 희귀 재료'], ['event', v.evName], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['shop', '재료·물약·마법부여석'], ['smith', '장비 강화'], ['skill', '직업 스킬 배우기']] : null;
+    el().innerHTML = `<div class="win"><div class="ttl">${esc(v.name)} <span>${A.World.vill ? '지금 있는 마을' : '귀환 장소'}</span></div><div class="muted">NPC를 눌러 말을 걸어요 · 다른 마을은 역마차로</div></div>` +
+      (vlist || [['chief', '마을 퀘스트'], ['event', v.evName + ' (하루 3번 무료)'], ['spec', v.food.name + ' · 희귀 재료'], ['inn', '쉬기 · 귀환 장소'], ['wagon', '가 본 마을로 이동'], ['skill', '직업 스킬 배우기 (힘·민첩·지식·방어·체력·운)'], ['guild', '오늘의 퀘스트를 깨고 보상 받기'], ['fame', 'S급 이상을 만든 연금술사들의 기록'], ['shop', '재료·물약·마법부여석·표정을 사고팔아요'], ['smith', '장비를 +30까지 강화해요 (재료를 써요)'], ['enchant', '장비에 스킬을 새겨요'], ['raid', '여럿이 함께 거대 보스를 잡아요. 기여도만큼 보상!'], ['arena', 'AI와 연습 결투 (진짜 유저와는 광장에서)']]).map(([k, d]) => `<button class="win npc" data-k="${k}"><img src="${PX.charURL(NPC[k][1])}" alt=""><div><div class="t">${NPC[k][0]}${k === 'guild' ? questBadge() : ''}</div><div class="muted">${d}</div></div></button>`).join('');
     el().querySelectorAll('[data-k]').forEach(b => b.onclick = () => { A.audio('tap'); sub = b.dataset.k; subArg = null; A.renderTown(); el().scrollTop = 0; });
   };
   const head = (k, text) => `<button class="btn" id="tBack" style="margin-bottom:6px">← 마을</button><div class="win row" style="flex-wrap:nowrap;align-items:flex-start"><img class="px" src="${PX.charURL(NPC[k][1])}" width="48" height="72" alt=""><div style="flex:1"><b>${NPC[k][0]}</b><div class="say">${text}</div></div></div>`;
@@ -28,19 +30,171 @@
   const pickGrid = (items, selU) => `<div class="igrid" id="pick">${items.map(i => `<button class="icell ${A.isEquipped(i.u) ? 'eq' : ''}" data-u="${i.u}" ${selU === i.u ? 'style="outline:3px solid var(--gold)"' : ''}>${A.icon(i)}${i.up ? `<span class="up">+${i.up}</span>` : ''}<span class="lbl">${esc(A.ITEM[i.id].name)}</span></button>`).join('') || '<p class="muted">장비가 없어요. 연금술로 만들어요!</p>'}</div>`;
   const sorted = () => A.S.items.slice().sort((a, b) => (A.isEquipped(b.u) - A.isEquipped(a.u)) || A.ITEM[b.id].grade - A.ITEM[a.id].grade);
 
-  /* ---------- 스킬 스승 ---------- */
+  /* ---------- 마을마다 바뀌는 NPC (촌장·여관·특산물·역마차·이벤트) ---------- */
+  const VNPC = {
+    chief: v => [v.chief, [{ g: 'm', hair: 'white', hs: 5, face: 'smile', cloth: 'brown' }, { g: 'f', hair: 'black', hs: 3, face: 'smile', cloth: 'forest' }, { g: 'f', hair: 'blonde', hs: 0, face: 'wink', cloth: 'blue', hat: { kind: 'wizard' } }, { g: 'm', hair: 'black', hs: 1, face: 'smug', cloth: 'maroon' }][v.id]],
+    inn: v => ['여관 주인 ' + ['마샤', '폴', '루루', '베아'][v.id], { g: 'f', hair: 'redhead', hs: 1, face: 'smile', cloth: 'red' }],
+    spec: v => ['특산물 상인 ' + ['보니', '치코', '에코', '렌'][v.id], { g: 'm', hair: 'chestnut', hs: 2, face: 'smile', cloth: 'forest' }],
+    wagon: () => ['마부 토비', { g: 'm', hair: 'dark_brown', hs: 4, face: 'basic', cloth: 'brown' }],
+    event: v => [v.evName + ' 관리인', { g: 'f', hair: 'purple', hs: 2, face: 'wink', cloth: 'purple' }]
+  };
+  const curV = () => (A.World && A.World.vill) || A.VILLAGES[A.S.home || 0];
+  A.setVillageNPC = v => { for (const k in VNPC) NPC[k] = VNPC[k](v); };
+  A.setVillageNPC(A.VILLAGES[0]);
+  A.on('mapchange', () => { if (A.World.vill) A.setVillageNPC(A.World.vill); });
+  const bar = (p, col = '#5ff28a') => `<div class="pbar"><i style="width:${Math.min(100, p * 100)}%;background:${col}"></i></div>`;
+
+  /* ---------- 촌장: 마을 퀘스트 (차례대로) ---------- */
+  function chief() {
+    const v = curV(), st = A.vqState(v.id), S = A.S;
+    const rows = v.q.map((q, i) => {
+      const done = i < st.i, cur = i === st.i, r = A.vqReward(v, q);
+      const p = q.t === 'deliver' ? Math.min(q.n, S.mats[q.mat] || 0) : cur ? st.p : done ? q.n : 0, ok = cur && p >= q.n;
+      return `<div class="lrow vq ${done ? 'done' : cur ? 'cur' : 'lock'}"><div class="info"><div><b>${done ? '✔ ' : cur ? '▶ ' : '🔒 '}${esc(q.text)}</b></div>
+        ${cur ? bar(p / q.n) + `<div class="muted">${p} / ${q.n}</div>` : ''}
+        <div class="muted">보상 ${fmt(r.gold)}G · ${fmt(r.exp)} EXP${r.rune ? ' · 부여석 ' + r.rune : ''}${r.food ? ' · ' + v.food.name + ' ' + r.food : ''}</div></div>
+        ${cur ? `<button class="btn ${ok ? 'gold' : ''}" id="vqClaim" ${ok ? '' : 'disabled'}>${q.t === 'deliver' ? '건네기' : '완료'}</button>` : ''}</div>`;
+    }).join('');
+    const all = st.i >= v.q.length;
+    el().innerHTML = head('chief', all ? `${v.name}의 영웅이시여! 모든 부탁을 들어주셨군요. 고맙습니다.` : `${v.name}에 잘 왔어요. 마을을 위해 부탁 좀 들어주겠어요?`) +
+      `<div class="win"><div class="ttl">${esc(v.name)} 퀘스트 <span>${Math.min(st.i, v.q.length)} / ${v.q.length}</span></div>${rows}</div>`;
+    bindBack();
+    const b = $('#vqClaim'); if (b) b.onclick = () => { const r = A.claimVQ(v.id); if (!r) return A.toast('아직 다 못 했어요'); A.audio('great'); A.burst(4); A.toast(`퀘스트 완료! +${fmt(r.gold)}G`); A.refreshTop(); chief(); };
+  }
+  A.on('vquestready', (v, q) => A.toast(`[${v.name}] 퀘스트 완료! 촌장에게 가요: ${q.text}`));
+
+  /* ---------- 여관: 쉬기 + 귀환 장소 ---------- */
+  function inn() {
+    const v = curV(), S = A.S, st = A.stat(), cost = 20 + S.lv * 4, hp = S.hp == null ? st.hp : S.hp;
+    el().innerHTML = head('inn', `따뜻한 수프와 푹신한 침대가 있어요. ${S.home === v.id ? '여기가 당신의 귀환 장소예요.' : ''}`) +
+      `<div class="win"><div class="ttl">쉬어 가기</div><p>체력 ${fmt(hp)} / ${fmt(st.hp)}</p>${bar(hp / st.hp)}<button class="btn gold big" id="iRest" style="width:100%;margin-top:8px">하룻밤 묵기 · ${fmt(cost)}G (체력 모두 회복)</button></div>
+      <div class="win"><div class="ttl">귀환 장소</div><p class="muted">쓰러지거나 「마을로」를 누르면 귀환 장소로 돌아와요. 지금: <b>${esc(A.VILLAGES[S.home || 0].name)}</b></p><button class="btn" id="iHome" style="width:100%" ${S.home === v.id ? 'disabled' : ''}>${S.home === v.id ? '여기가 귀환 장소' : '여기를 귀환 장소로 정하기 (무료)'}</button></div>`;
+    bindBack();
+    $('#iRest').onclick = () => { if (hp >= st.hp) return A.toast('이미 체력이 가득해요'); if (S.gold < cost) return A.toast('골드가 모자라요'); S.gold -= cost; S.hp = st.hp; A.World.regen = 0; A.save(); A.audio('ding'); A.toast('푹 쉬었어요! 체력 가득'); A.refreshTop(); inn(); };
+    $('#iHome').onclick = () => { S.home = v.id; A.save(); A.audio('ding'); A.toast(v.name + '을(를) 귀환 장소로 정했어요'); inn(); };
+  }
+
+  /* ---------- 특산물 가게 ---------- */
+  function spec() {
+    const v = curV(), S = A.S, L = S.lv, f = v.food, fp = f.price(L);
+    const mats = v.spec.map(id => { const m = A.MAT[id], p = Math.round(A.matPrice(m) * 1.8 + A.mapLv(m.map)[0] * 2); return `<div class="lrow">${A.matIcon(m)}<div class="info"><div>${esc(m.name)} <span class="muted">×${S.mats[id] || 0}</span></div><div class="muted">${esc(A.MAPS[m.map].name)} 특산 · 희귀 재료</div></div><span class="price">${fmt(p)}G</span><button class="btn" data-mb="${id}" data-p="${p}">사기</button></div>`; }).join('');
+    const buffs = A.buffList().map(b => `<span class="chip on">${esc(b.f.name)} ${Math.ceil(b.left / 60000)}분</span>`).join('');
+    el().innerHTML = head('spec', `${v.name}에서만 파는 물건이에요!`) +
+      `<div class="win"><div class="ttl">특산 음식 <span>먹으면 30분 동안 버프</span></div>
+        <div class="lrow"><div class="info"><div><b>${esc(f.name)}</b> ×${S.cons[f.id] || 0}</div><div class="muted">${esc(f.desc)}</div></div><span class="price">${fmt(fp)}G</span><button class="btn" data-fb="1">1</button><button class="btn" data-fb="5">5</button><button class="btn gold" id="fEat" ${S.cons[f.id] > 0 ? '' : 'disabled'}>먹기</button></div>
+        ${v.ev === 'fishing' ? `<div class="lrow"><div class="info"><div><b>낚시 미끼</b> ×${S.cons.bait || 0}</div><div class="muted">낚시 한 번에 1개</div></div><span class="price">${fmt(30 + L)}G</span><button class="btn" data-bait="5">5</button><button class="btn" data-bait="20">20</button></div>` : ''}
+        ${buffs ? `<div class="chips" style="margin-top:6px">${buffs}</div>` : ''}</div>
+      <div class="win"><div class="ttl">이 지역 희귀 재료</div>${mats}</div>`;
+    bindBack();
+    el().querySelectorAll('[data-fb]').forEach(b => b.onclick = () => { const n = +b.dataset.fb; if (S.gold < fp * n) return A.toast('골드가 모자라요'); S.gold -= fp * n; S.cons[f.id] = (S.cons[f.id] || 0) + n; A.save(); A.audio('ding'); A.refreshTop(); spec(); });
+    el().querySelectorAll('[data-bait]').forEach(b => b.onclick = () => { const n = +b.dataset.bait, c = (30 + L) * n; if (S.gold < c) return A.toast('골드가 모자라요'); S.gold -= c; S.cons.bait = (S.cons.bait || 0) + n; A.save(); A.audio('ding'); A.refreshTop(); spec(); });
+    el().querySelectorAll('[data-mb]').forEach(b => b.onclick = () => { const p = +b.dataset.p; if (S.gold < p) return A.toast('골드가 모자라요'); S.gold -= p; A.addMat(b.dataset.mb, 1); A.save(); A.audio('ding'); A.refreshTop(); spec(); });
+    $('#fEat').onclick = () => { if (A.eatFood(f.id)) { A.audio('great'); A.toast(f.name + ' 냠냠! ' + f.desc); spec(); } };
+  }
+
+  /* ---------- 역마차: 가 본 마을로 바로 이동 ---------- */
+  function wagon() {
+    const v = curV(), S = A.S, cost = 50 + S.lv * 5;
+    const rows = A.VILLAGES.map(x => { const seen = S.visited.includes(x.id), here = x.id === v.id && A.World.vill; return `<div class="lrow"><div class="info"><div><b>${seen ? esc(x.name) : '??? (아직 못 가 봄)'}</b></div><div class="muted">${esc(A.MAPS[x.map].name)} · 몬스터 Lv ${A.mapLv(x.map).join('~')} · ${esc(x.evName)}</div></div>${here ? '<span class="muted">지금 여기</span>' : seen ? `<button class="btn" data-go="${x.id}">${fmt(cost)}G</button>` : '<span class="muted">맵 ' + (x.map + 1) + '</span>'}</div>`; }).join('');
+    el().innerHTML = head('wagon', '어디로 모실까요? 한 번 가 본 마을이면 어디든 데려다 드리죠.') + `<div class="win"><div class="ttl">역마차 노선</div>${rows}<p class="muted">새 마을은 ◀ ▶ 로 그 맵에 걸어가면 발견돼요.</p></div>`;
+    bindBack();
+    el().querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (S.gold < cost) return A.toast('골드가 모자라요'); S.gold -= cost; const x = A.VILLAGES[+b.dataset.go]; sub = null; fromWorld = false; A.renderTown(); A.show('explore'); A.World.enter(x.map); A.audio('ding'); A.toast('덜컹덜컹… ' + x.name + ' 도착!'); A.refreshTop(); });
+  }
+
+  /* ---------- 마을 이벤트 ---------- */
+  function event() { const v = curV(); return ({ roulette, fishing, contest, altar })[v.ev](); }
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+  // 행운의 룰렛 (하루 3번 무료, 더 돌리면 부여석 1개)
+  let spinning = false, wheelRot = 0;
+  function roulette() {
+    const S = A.S; if (!S.roul || S.roul.day !== today()) S.roul = { day: today(), n: 0 };
+    const free = Math.max(0, 3 - S.roul.n), R = A.ROULETTE, tot = R.reduce((a, r) => a + r.w, 0);
+    let acc = 0; const segs = R.map(r => { const a0 = acc / tot * 360; acc += r.w; return [r, a0, acc / tot * 360]; });
+    const grad = segs.map(([r, a, b]) => `${r.c} ${a}deg ${b}deg`).join(',');
+    el().innerHTML = head('event', '빙글빙글~ 무엇이 나올까요? 하루 3번은 공짜!') +
+      `<div class="win" style="text-align:center"><div class="ttl" style="justify-content:center">행운의 룰렛</div>
+      <div class="wheelbox"><div class="wheel" id="wheel" style="background:conic-gradient(${grad});transform:rotate(${wheelRot}deg)">${segs.map(([r, a, b]) => `<span style="transform:rotate(${(a + b) / 2}deg) translateY(-62px)">${esc(r.n)}</span>`).join('')}</div><div class="wpin">▼</div></div>
+      <button class="btn gold big" id="spin" style="width:100%" ${spinning ? 'disabled' : ''}>${free ? `돌리기 (무료 ${free}번 남음)` : '돌리기 (마법부여석 1개)'}</button>
+      <p class="muted">${R.map(r => `${r.n} ${(r.w / tot * 100).toFixed(0)}%`).join(' · ')}</p></div>`;
+    bindBack();
+    $('#spin').onclick = () => {
+      if (spinning) return; if (!free) { if (!(S.cons.rune > 0)) return A.toast('마법부여석이 없어요'); S.cons.rune--; }
+      S.roul.n++; let r = Math.random() * tot, pick = 0; for (let i = 0; i < R.length; i++) { r -= R[i].w; if (r < 0) { pick = i; break; } }
+      const [, a, b] = segs[pick], mid = (a + b) / 2; wheelRot = wheelRot - (wheelRot % 360) + 360 * 5 + (360 - mid);
+      spinning = true; const w = $('#wheel'); w.style.transition = 'transform 2.6s cubic-bezier(.15,.85,.2,1)'; w.style.transform = `rotate(${wheelRot}deg)`; $('#spin').disabled = true; A.audio('craft');
+      setTimeout(() => { spinning = false; const txt = R[pick].give(S); A.save(); A.refreshTop(); A.audio(pick >= 5 ? 'great' : 'win'); if (pick >= 5) A.burst(pick === 7 ? 8 : 5); A.modal(`<div class="result"><div class="ttl" style="justify-content:center">${esc(R[pick].n)}!</div><p style="font-size:18px">${esc(txt)}</p><button class="btn gold" data-close style="width:100%">좋아요</button></div>`); if (sub === 'event') roulette(); }, 2700);
+    };
+  }
+  // 안개 낚시터: 바늘이 초록 칸에 있을 때 낚아채기
+  let fishRaf = 0;
+  function fishing() {
+    const S = A.S; cancelAnimationFrame(fishRaf);
+    el().innerHTML = head('event', '안개 속에 큰 놈이 산다던데… 미끼는 특산물 가게에서 팔아요.') +
+      `<div class="win"><div class="ttl">안개 낚시터 <span>미끼 ${S.cons.bait || 0}개 · 낚은 물고기 ${S.fished || 0}마리</span></div>
+      <div class="pond" id="pond"><div class="ripple"></div><div class="bob" id="bob">●</div></div>
+      <div class="fbar" id="fbar" hidden><div class="fzone" id="fzone"></div><div class="fneedle" id="fneedle"></div></div>
+      <button class="btn gold big" id="cast" style="width:100%;margin-top:8px">낚싯대 던지기 (미끼 1개)</button>
+      <p class="muted">${A.FISH.map(f => f.name).join(' · ')} — 운 능력치가 높으면 큰 물고기가 잘 물어요.</p></div>`;
+    bindBack();
+    const castB = $('#cast');
+    castB.onclick = () => {
+      if (castB.dataset.state === 'wait' || castB.dataset.state === 'pull') return;
+      if (!(S.cons.bait > 0)) return A.toast('미끼가 없어요. 특산물 가게에서 사요');
+      S.cons.bait--; A.save(); castB.dataset.state = 'wait'; castB.textContent = '기다리는 중…'; castB.disabled = true; $('#bob').classList.add('wait'); A.audio('tap');
+      const fish = A.rollFish();
+      setTimeout(() => {
+        if (sub !== 'event') return; $('#bob').classList.remove('wait'); $('#bob').classList.add('bite'); A.audio('ding');
+        const fb = $('#fbar'), z = $('#fzone'), nd = $('#fneedle'); fb.hidden = false; const zw = fish.zone, zx = .1 + Math.random() * (.8 - zw); z.style.left = zx * 100 + '%'; z.style.width = zw * 100 + '%';
+        castB.dataset.state = 'pull'; castB.disabled = false; castB.textContent = '지금 낚아채기!';
+        const t0 = performance.now(), spd = fish.w < 10 ? 1.6 : 1; let pos = 0, over = false;
+        const tick = now => { const tt = (now - t0) / 1000; pos = (Math.sin(tt * 3.2 * spd) + 1) / 2; nd.style.left = pos * 100 + '%'; if (tt > 6) return end(false); fishRaf = requestAnimationFrame(tick); };
+        const end = ok => { if (over) return; over = true; cancelAnimationFrame(fishRaf); castB.dataset.state = ''; castB.onclick = null;
+          if (ok) { const g = fish.gold(S.lv); S.gold += g; if (fish.rune) S.cons.rune = (S.cons.rune || 0) + fish.rune; if (fish.boss) A.addMat(A.MAPS[4].matIds[9], 1); S.fished = (S.fished || 0) + 1; A.vquest('fish', null, 1); A.save(); A.refreshTop(); A.audio(fish.rune ? 'great' : 'win'); if (fish.rune >= 3) A.burst(6);
+            A.modal(`<div class="result"><div class="ttl" style="justify-content:center">${esc(fish.name)}을(를) 낚았어요!</div><p>팔아서 +${fmt(g)}G${fish.rune ? ` · 마법부여석 +${fish.rune}` : ''}${fish.boss ? ' · 안개 정수 +1' : ''}</p><button class="btn gold" data-close style="width:100%">좋아요</button></div>`); }
+          else { A.toast('앗, 놓쳤어요…'); A.audio('tap'); }
+          fishing(); };
+        castB.onclick = () => end(pos >= zx && pos <= zx + zw);
+        fishRaf = requestAnimationFrame(tick);
+      }, 900 + Math.random() * 1800);
+    };
+  }
+  // 연금술 대회: 오늘의 과제(종류 + 최소 등급) 장비를 내면 큰 보상 (하루 1번)
+  function contest() {
+    const S = A.S, T = A.contestToday(), done = S.contest === T.day, cat = A.CAT[T.cat];
+    const ok = S.items.filter(i => A.ITEM[i.id].cat === T.cat && A.ITEM[i.id].grade >= T.g && !A.isEquipped(i.u)).sort((a, b) => A.ITEM[b.id].grade - A.ITEM[a.id].grade);
+    const prize = g => Math.round((2000 + S.lv * 120) * Math.pow(1.8, g - T.g));
+    el().innerHTML = head('event', done ? '오늘 대회는 끝났어요. 내일 또 도전하세요!' : '오늘의 과제를 만족하는 장비를 내 보세요. 등급이 높을수록 상금이 커요!') +
+      `<div class="win"><div class="ttl">오늘의 과제</div><p style="font-size:17px"><b>${esc(cat.name)}</b> · ${A.gtag(T.g)} ${A.GRADES[T.g]}급 이상</p><p class="muted">상금: ${A.GRADES[T.g]}급 ${fmt(prize(T.g))}G부터 · 마법부여석 3개 · 우승 ${S.contestWins || 0}번</p></div>
+      <div class="win"><div class="ttl">낼 수 있는 장비 <span>${ok.length}개 (장착 중인 건 빼고)</span></div>${done ? '<p class="muted">오늘은 이미 참가했어요.</p>' : ok.length ? `<div class="igrid">${ok.map(i => `<button class="icell" data-cu="${i.u}">${A.icon(i)}<span class="lbl">${esc(A.ITEM[i.id].name)}</span><span class="cnt">${fmt(prize(A.ITEM[i.id].grade))}</span></button>`).join('')}</div>` : '<p class="muted">조건에 맞는 장비가 없어요. 연금술실에서 만들어 와요!</p>'}</div>`;
+    bindBack();
+    el().querySelectorAll('[data-cu]').forEach(b => b.onclick = () => { const it = A.findItem(+b.dataset.cu); if (!it) return; const g = A.ITEM[it.id].grade, p = prize(g); S.items = S.items.filter(x => x.u !== it.u); S.gold += p; S.cons.rune = (S.cons.rune || 0) + 3; S.contest = T.day; S.contestWins = (S.contestWins || 0) + 1; A.vquest('contest', null, 1); A.save(); A.refreshTop(); A.audio('great'); A.burst(Math.max(4, g)); A.modal(`<div class="result"><div class="ttl" style="justify-content:center">대회 우승!</div><div class="big">${A.icon(it)}</div><p>상금 +${fmt(p)}G · 마법부여석 +3</p><button class="btn gold" data-close style="width:100%">좋아요</button></div>`); contest(); });
+  }
+  // 보스 소환 제단: 맵을 골라 필드 보스를 부름 + 밤 축제(19~23시) 보상 2배
+  function altar() {
+    const S = A.S, cost = 300 + S.lv * 150; S.bossCall = S.bossCall || {};
+    el().innerHTML = head('event', `제물을 바치면 그 땅의 군주가 깨어난다… ${A.World.night() ? '<b style="color:#ff8a8a">지금은 망령 축제! 필드 보스 보상 2배</b>' : '밤 7시~11시엔 망령 축제로 필드 보스 보상이 2배야.'}`) +
+      `<div class="win"><div class="ttl">보스 소환 <span>${fmt(cost)}G + 마법부여석 1 · 그 맵에 들어가면 바로 등장</span></div>${A.MAPS.map((m, i) => { const L = A.mapLv(i); return `<div class="lrow"><div class="info"><div><b>${esc(A.FBOSS_N[i])} ${esc(m.mons[0][0])}</b> <span class="muted">· ${esc(m.name)}</span></div><div class="muted">보스 Lv ${Math.min(999, L[1] + 3)}${S.bossCall[i] ? ' · <b style="color:#ffd23f">소환 대기 중</b>' : ''}</div></div><button class="btn" data-bc="${i}" ${S.bossCall[i] ? 'disabled' : ''}>소환</button></div>`; }).join('')}<p class="muted">필드 보스는 맵마다 4분쯤마다 저절로도 나와요. 잡으면 큰 경험치·골드·희귀 재료·마법부여석, 45% 확률로 좋은 장비!</p></div>`;
+    bindBack();
+    el().querySelectorAll('[data-bc]').forEach(b => b.onclick = () => { if (S.gold < cost) return A.toast('골드가 모자라요'); if (!(S.cons.rune > 0)) return A.toast('마법부여석이 없어요'); S.gold -= cost; S.cons.rune--; S.bossCall[+b.dataset.bc] = 1; A.save(); A.refreshTop(); A.audio('great'); A.toast(A.MAPS[+b.dataset.bc].name + '에 가면 보스가 나타나요!'); altar(); });
+  }
+
+  /* ---------- 스킬 스승 (직업별) ---------- */
+  let skCls = 'str';
   function skill() {
-    const S = A.S, W = A.World, int = S.st.int || 0;
-    const rows = W.SKILLS.map(sk => {
-      const own = S.sklearn.includes(sk.id), okI = int >= sk.int, okG = S.gold >= sk.price, slot = S.skbar.indexOf(sk.id);
+    const S = A.S, W = A.World, P = S.st;
+    const tabs = A.CLASSES.map(([k, n, c]) => `<button class="chip ${k === skCls ? 'on' : ''}" data-cls="${k}" style="${k === skCls ? '' : 'color:' + c}">${n} <small>${A.STATS.find(x => x[0] === k)[1]} ${P[k] || 0}</small></button>`).join('');
+    const statN = A.STATS.find(x => x[0] === skCls)[1];
+    const rows = W.SKILLS.filter(sk => sk.cls === skCls).map(sk => {
+      const own = S.sklearn.includes(sk.id), okI = (P[sk.cls] || 0) >= sk.req, okG = S.gold >= sk.price, slot = S.skbar.indexOf(sk.id);
       return `<div class="lrow skrow ${own ? 'own' : ''}"><img class="px" src="${A.skillIcon(sk)}" width="36" height="36" alt=""><div class="info"><div><b style="color:${sk.col}">${sk.name}</b> <span class="muted">· 쿨 ${sk.cd}초</span></div><div class="muted">${sk.desc}</div>
-        <div class="muted"><span style="color:${okI || own ? '#8fffb0' : '#ff8a8a'}">지식 ${sk.int}</span> · <span style="color:${okG || own ? '#ffe2a0' : '#ff8a8a'}">${sk.price ? fmt(sk.price) + 'G' : '무료'}</span></div></div>
+        <div class="muted"><span style="color:${okI || own ? '#8fffb0' : '#ff8a8a'}">${statN} ${sk.req}</span> · <span style="color:${okG || own ? '#ffe2a0' : '#ff8a8a'}">${sk.price ? fmt(sk.price) + 'G' : '무료'}</span></div></div>
         ${own ? (slot >= 0 ? `<span class="price">${slot + 1}번 칸</span>` : `<button class="btn" data-eq="${sk.id}">끼우기</button>`) : `<button class="btn ${okI && okG ? 'gold' : ''}" data-learn="${sk.id}" ${okI && okG ? '' : 'disabled'}>배우기</button>`}</div>`;
     }).join('');
-    el().innerHTML = head('skill', `지식이 높을수록 더 센 주문을 가르쳐 줄게요. 지금 지식 <b>${int}</b> · 남은 능력치 <b>${S.sp || 0}</b>`) +
-      `<div class="win"><div class="row" style="justify-content:space-between"><span>보유 골드 <b>${fmt(S.gold)}G</b></span><button class="btn" id="skStat">능력치·스킬 칸</button></div></div><div class="win">${rows}</div>`;
+    el().innerHTML = head('skill', `직업마다 필요한 능력치가 달라요. 힘은 전사, 민첩은 궁수, 지식은 마법사, 방어는 수호기사, 체력은 성직자, 운은 도박사! 스킬 위력도 그 능력치만큼 세져요.`) +
+      `<div class="win"><div class="row" style="justify-content:space-between"><span>보유 골드 <b>${fmt(S.gold)}G</b> · 남은 능력치 <b>${S.sp || 0}</b></span><button class="btn" id="skStat">능력치·스킬 칸</button></div><div class="chips" id="skCls" style="margin-top:6px">${tabs}</div></div><div class="win">${rows}</div>`;
     bindBack();
     $('#skStat').onclick = () => A.openStats();
+    $('#skCls').onclick = e => { const b = e.target.closest('[data-cls]'); if (b) { skCls = b.dataset.cls; A.audio('tap'); skill(); } };
     el().querySelectorAll('[data-learn]').forEach(b => b.onclick = () => { const id = b.dataset.learn, e = A.learnSkill(id); if (e) return A.toast(e); A.audio('great'); A.toast(`「${A.World.SK[id].name}」을(를) 배웠어요!`); A.refreshTop(); skill(); });
     el().querySelectorAll('[data-eq]').forEach(b => b.onclick = () => A.openStats(b.dataset.eq));
   }

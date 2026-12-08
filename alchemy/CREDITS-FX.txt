@@ -1,0 +1,4 @@
+스킬 이펙트 그림 (js/fx_data.js, tools/build_fx.py 로 묶음) — 모두 CC0(퍼블릭 도메인)
+- "2D Spell Effects" by Mikodrak — https://opengameart.org/content/2d-spell-effects (CC0)
+- "Spell Effects" by StarsteelGaming — https://opengameart.org/content/spell-effects-by-starsteelgaming (CC0)
+- "Pixel Art Spells" by DevWizard — https://opengameart.org/content/pixel-art-spells (CC0)

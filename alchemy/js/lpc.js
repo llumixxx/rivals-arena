@@ -30,8 +30,9 @@
   const METAL = ['iron', 'bronze', 'copper', 'brass', 'steel', 'silver', 'ceramic', 'gold', 'gold'];
   const CAPE = ['gray', 'brown', 'forest', 'blue', 'navy', 'purple', 'red', 'yellow', 'rose'];
   const HELMS = ['mail', 'nasal', 'kettle', 'norman', 'bascinet', 'barbuta', 'armet', 'greathelm', 'horned'];
-  const WEAP = { sword: ['arming', 'saber', 'rapier', 'arming'], greatsword: ['longsword', 'longsword', 'glowsword'], dagger: ['dagger'], spear: ['spear', 'halberd'], axe: ['waraxe'], hammer: ['mace', 'flail'], bow: ['bow', 'recurve', 'greatbow'], crossbow: ['crossbow'], staff: ['simple', 'gnarled', 'crystal', 'diamond'], tome: ['loop', 'sstaff', 'simple'], scythe: ['scythe', 'halberd'], whip: ['flail'], gauntlet: [], gun: ['slingshot'] };
-  L.ANIM_OF = cat => ({ bow: 'shoot', crossbow: 'shoot', gun: 'shoot', spear: 'thrust', staff: 'thrust', tome: 'spellcast' })[cat] || 'slash';
+  const WEAP = { sword: ['arming', 'saber', 'katana', 'scimitar', 'rapier'], greatsword: ['longsword', 'longsword', 'glowsword'], dagger: ['dagger'], spear: ['spear', 'longspear', 'trident', 'halberd', 'dragonspear'], axe: ['waraxe'], hammer: ['mace', 'flail'], bow: ['bow', 'recurve', 'greatbow'], crossbow: ['crossbow'], staff: ['simple', 'gnarled', 'crystal', 'diamond'], tome: ['simple'], scythe: ['scythe', 'halberd'], whip: ['flail'], gauntlet: [], gun: ['slingshot'] };
+  // 무기 그림에 들어 있는 동작만 써야 무기가 사라지지 않음 (석궁·지팡이는 찌르기 그림뿐)
+  L.ANIM_OF = cat => ({ bow: 'shoot', crossbow: 'thrust', gun: 'shoot', spear: 'thrust', staff: 'thrust', tome: 'spellcast', dagger: 'thrust' })[cat] || 'slash';
   const FACEMAP = { basic: 'neutral', smile: 'happy', wink: 'happy2', cat: 'blush', tongue: 'happy2', sleepy: 'closing', angry: 'angry', shock: 'shock', smug: 'eyeroll', cry: 'sad', heart: 'blush', star: 'happy', cool: 'look_r', dizzy: 'closed', rainbow: 'happy2' };
   // look → 조각 목록 [[키, 재질 색]]
   L.parts = function (look) {

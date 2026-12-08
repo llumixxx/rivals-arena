@@ -26,9 +26,11 @@ async def main():
     await pg.evaluate('()=>{A.S.gold=5000;A.S.st.int=30}'); await pg.evaluate('()=>A.invalidate()')
     await pg.evaluate("()=>A.openTown('skill',null,true)"); await pg.wait_for_timeout(500)
     await pg.screenshot(path=SHOT+'x3_skillshop.png', full_page=True)
+    await pg.tap('#skCls [data-cls="int"]'); await pg.wait_for_timeout(200)
     await pg.tap('[data-learn="fire"]'); await pg.wait_for_timeout(200)
     print('learn fire', await pg.evaluate('()=>({g:A.S.gold,learn:A.S.sklearn,bar:A.S.skbar})'))
     print('meteor blocked', await pg.evaluate("()=>A.learnSkill('meteor')"))
+    await pg.evaluate('()=>{A.S.st.con=30;A.S.st.str=20}')
     await pg.evaluate("()=>{A.S.gold=99999}"); await pg.evaluate("()=>A.learnSkill('whirl')"); await pg.evaluate("()=>A.learnSkill('heal')"); await pg.evaluate("()=>A.learnSkill('ice')")
     print('bar', await pg.evaluate('()=>A.S.skbar'))
     # 칸 바꾸기: ice를 1번 칸으로

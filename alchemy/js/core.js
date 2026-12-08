@@ -16,7 +16,7 @@
     v: 2, name, gender, hair: gender === 'f' ? 'chestnut' : 'dark_brown', hs: Math.floor(Math.random() * 6), lv: 1, exp: 0, gold: 500,
     mats: { m0_0: 4, m0_1: 4, m0_2: 4, m0_3: 3, m0_6: 2 }, items: [], equip: {}, cons: { pot1: 3, pot2: 0, rune: 1 },
     found: {}, recipes: {}, map: 0, rating: 1000, pvpWin: 0, pvpLose: 0, crafts: 0, bossKills: {}, best: -1,
-    redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, st: { str: 0, agi: 0, int: 0, vit: 0, con: 0, luk: 0 }, sp: 0, sklearn: ['smash'], skbar: ['smash', null, null, null], created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
+    redeemed: [], uid: 1, hp: null, face: 'basic', faces: ['basic'], title: '', goldKills: 0, chests: 0, maxUp: 0, questDone: 0, daily: null, st: { str: 0, agi: 0, int: 0, vit: 0, con: 0, luk: 0 }, sp: 0, buffs: {}, vq: {}, visited: [0], home: 0, roul: null, contest: null, fished: 0, fbKills: 0, contestWins: 0, sklearn: ['smash'], skbar: ['smash', null, null, null], created: Date.now(), pid: Math.random().toString(36).slice(2, 10)
   });
   A.S = null;
   A.load = () => { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s && s.v === 2 && s.name) { const fresh = !s.st; A.S = Object.assign(A.newSave(s.name, s.gender), s); if (fresh) { A.S.sp = (A.S.lv - 1) * 5; const old = [['whirl', 5], ['heal', 10], ['rage', 20]].filter(([, l]) => A.S.lv >= l).map(([k]) => k); A.S.sklearn = ['smash', ...old]; A.S.skbar = ['smash', ...old, null, null, null].slice(0, 4); } } } catch (e) { } return A.S; };
@@ -29,13 +29,13 @@
   A.needExp = L => Math.floor(30 + 6 * L + 0.6 * L * L);
   A.gainExp = function (n) {
     const S = A.S; if (S.lv >= A.MAXLV) return 0;
-    n = Math.max(1, Math.floor(n * (1 + A.stat().sk.exp / 100))); S.exp += n; let ups = 0;
+    n = Math.max(1, Math.floor(n * (1 + A.stat().sk.exp / 100) * (A.buffOn && A.buffOn('exp') ? 1.25 : 1) * (A.World && A.World.fortune > 0 ? 2 : 1))); S.exp += n; let ups = 0;
     while (S.lv < A.MAXLV && S.exp >= A.needExp(S.lv)) { S.exp -= A.needExp(S.lv); S.lv++; ups++; }
     if (S.lv >= A.MAXLV) S.exp = 0;
     if (ups) { S.sp = (S.sp || 0) + ups * A.SP_PER_LV; A.invalidate(); A.emit('levelup', S.lv); }
     return n;
   };
-  A.gainGold = n => { n = Math.floor(n * (1 + A.stat().sk.gold / 100)); A.S.gold += n; return n; };
+  A.gainGold = n => { n = Math.floor(n * (1 + A.stat().sk.gold / 100) * (A.buffOn && A.buffOn('crit') ? 1.3 : 1) * (A.World && A.World.fortune > 0 ? 2 : 1)); A.S.gold += n; return n; };
 
   /* ---------- 아이템 ---------- */
   A.MAXUP = 30;
@@ -71,12 +71,12 @@
   /* ---------- 능력치 분배 (레벨당 5) ---------- */
   A.SP_PER_LV = 5;
   A.STATS = [
-    ['str', '힘', '공격력 +1, 공격력 +0.1%'],
-    ['agi', '민첩', '공격 속도 +0.12%, 회피 +0.015%'],
-    ['int', '지식', '스킬 위력 +0.3%, 스킬 배우기 조건'],
-    ['vit', '방어', '방어력 +0.8, 방어력 +0.1%'],
-    ['con', '체력', '최대 체력 +6, 최대 체력 +0.1%'],
-    ['luk', '운', '치명타·채집 운 +0.02%, 골드 +0.05%, 연성 운']
+    ['str', '힘', '공격력 +1·+0.1% · 전사 스킬'],
+    ['agi', '민첩', '공격 속도 +0.12%·회피 · 궁수 스킬'],
+    ['int', '지식', '마법사 스킬 (위력 +0.3%)'],
+    ['vit', '방어', '방어력 +0.8·+0.1% · 수호기사 스킬'],
+    ['con', '체력', '최대 체력 +6·+0.1% · 성직자 스킬'],
+    ['luk', '운', '치명타·골드·연성 운 · 도박사 스킬']
   ];
   A.addStat = function (k, n) { const S = A.S; n = Math.min(n, S.sp || 0); if (n <= 0) return 0; S.st[k] = (S.st[k] || 0) + n; S.sp -= n; A.invalidate(); A.save(); A.emit('stats'); return n; };
   A.resetCost = () => 200 * A.S.lv;
@@ -92,6 +92,8 @@
     const P = S.st || {}, pv = k => P[k] || 0;
     atk += pv('str'); def += pv('vit') * .8; hp += pv('con') * 6;
     atk *= (1 + sk.power / 100) * (1 + pv('str') * .001); def *= (1 + sk.guard / 100) * (1 + pv('vit') * .001); hp *= (1 + sk.vital / 100) * (1 + pv('con') * .001); spd *= (1 + sk.haste / 100) * (1 + pv('agi') * .0012);
+    const bf = k => A.buffOn && A.buffOn(k);
+    if (bf('atk')) atk *= 1.2; if (bf('def')) def *= 1.2; if (bf('crit')) sk.crit += 8;
     sk.dodge += pv('agi') * .015; sk.crit += pv('luk') * .02; sk.luck += pv('luk') * .02; sk.gold += pv('luk') * .05; sk.alch += pv('luk') * .01;
     const o = { atk: Math.round(atk), def: Math.round(def), hp: Math.round(hp), spd: +spd.toFixed(2), sk, skp: 1 + pv('int') * .003 };
     o.power = Math.round(o.atk * o.spd * 3 + o.def * 2.5 + o.hp * .4 + (sk.crit + sk.double + sk.pierce) * o.atk * .05);
@@ -109,8 +111,25 @@
 
   /* ---------- 연금술: 등급은 오직 운 ---------- */
   A.recipeKey = list => { const c = {}; list.forEach(id => c[id] = (c[id] || 0) + 1); return Object.keys(c).sort().map(k => k + '*' + c[k]).join('|'); };
-  A.rollGrade = function (luckPct = 0) {
-    const w = A.GCHANCE.map((v, g) => g >= 4 ? v * (1 + luckPct / 100) : v), tot = w.reduce((a, b) => a + b, 0);
+  /* 재료 품질: 깊은 맵 재료·희귀 재료·보스 재료일수록, 많이 넣을수록 높은 등급 확률이 오름 (그래도 운이 가장 큼) */
+  A.matValue = id => { const m = A.MAT[id]; if (!m) return 0; return m.boss ? 14 : m.rare ? 4 + m.map * .35 : 1 + m.map * .18; };
+  A.brewQuality = list => Math.min(1.6, list.reduce((a, id) => a + A.matValue(id), 0) / 38);
+  A.FAIL = 5;
+  // 등급별 확률(%) — 실패 5%를 뺀 나머지 95%를 나눔
+  A.brewOdds = function (list, luckPct = 0) {
+    const q = list && list.length ? A.brewQuality(list) : 0;
+    const w = A.GCHANCE.map((v, g) => v * Math.pow(1 + q, g * .6) * (g >= 4 ? 1 + luckPct / 100 : 1)), tot = w.reduce((a, b) => a + b, 0);
+    return w.map(v => v / tot * (100 - A.FAIL));
+  };
+  // 보스 보상 등: 재료 없이 품질 q로 장비 하나 만들기
+  A.dropItem = function (q) {
+    const S = A.S, G = A.GCHANCE.map((v, g) => v * Math.pow(1 + q, g * .6)), tot = G.reduce((a, b) => a + b, 0); let r = rand() * tot, grade = 0; for (let g = 0; g < 9; g++) { r -= G[g]; if (r < 0) { grade = g; break; } }
+    const cat = A.CATS[Math.floor(rand() * A.CATS.length)].key, pool = A.BYCAT[cat][grade], id = pool[Math.floor(rand() * pool.length)];
+    const inst = { u: S.uid++, id, p: +(30 * A.GMULT[grade] * (1 + rand() * .2)).toFixed(1), up: 0, el: '', s: [], boss: 1, by: '필드 보스' };
+    S.items.push(inst); A.autoEquipNew(inst); S.found[id] = (S.found[id] || 0) + 1; if (grade > S.best) S.best = grade; A.vquest('grade', null, 1, grade); A.save(); if (grade >= 6) A.emit('bigcraft', inst); return inst;
+  };
+  A.rollGrade = function (luckPct = 0, list) {
+    const w = A.brewOdds(list, luckPct), tot = w.reduce((a, b) => a + b, 0);
     let r = rand() * tot; for (let g = 0; g < 9; g++) { r -= w[g]; if (r < 0) return g; } return 0;
   };
   A.pickCat = function (list) {
@@ -124,8 +143,8 @@
     for (const id of list) { S.mats[id]--; if (S.mats[id] <= 0) delete S.mats[id]; }
     S.crafts++;
     const rec = S.recipes[key] || (S.recipes[key] = { n: 0, best: null, fail: 0 }); rec.n++;
-    if (rand() < .05) { A.addMat('x0', 1); rec.fail++; A.quest('craft'); const exp = A.gainExp(5 + list.length * 2); A.save(); return { fail: true, exp }; }
-    const grade = A.rollGrade(st.sk.alch), cat = A.pickCat(list);
+    if (rand() < A.FAIL / 100) { A.addMat('x0', 1); rec.fail++; A.quest('craft'); const exp = A.gainExp(5 + list.length * 2); A.save(); return { fail: true, exp }; }
+    const grade = A.rollGrade(st.sk.alch, list), cat = A.pickCat(list);
     const id = A.BYCAT[cat][grade][Math.floor(rand() * A.BYCAT[cat][grade].length)];
     const boss = Math.min(2, list.filter(x => A.MAT[x].boss).length);
     let el = '', em = 0; const els = {}; list.forEach(x => { const e = A.MAT[x].el; if (e) els[e] = (els[e] || 0) + 1; }); for (const e in els) if (els[e] > em) { em = els[e]; el = e; }
@@ -138,6 +157,7 @@
     A.quest('craft');
     const exp = A.gainExp((grade + 1) * (grade + 1) * 6 + list.length * 3 + A.needExp(S.lv) * .012);
     A.save();
+    A.vquest('craft', null, 1); A.vquest('grade', null, 1, grade);
     if (grade >= 6) A.emit('bigcraft', inst);
     return { inst, isNew, exp, grade };
   };
@@ -145,28 +165,30 @@
   /* ---------- 무기 합성: 무기 두 개 → 새 무기 하나 ----------
      등급: 높은 쪽 등급. 같은 등급끼리면 한 단계 오를 확률이 큼 (FUSE_UP), 다른 등급이면 낮게.
      능력치: 높은 쪽 × 1.05 + 낮은 쪽 × 0.25 (등급이 오르면 새 등급 기준으로 다시 계산). 강화는 높은 쪽, 스킬은 둘 다 모아 칸 수만큼. */
-  A.FUSE_UP = [.4, .38, .35, .3, .25, .2, .12, .06, 0];
+  // 합성은 SS급(한 단계 아래)까지만 오름. SSS는 연성 운으로만.
+  A.FUSE_MAX = 7;
+  A.FUSE_UP = [.7, .65, .6, .52, .45, .36, .24, 0, 0];
   A.fuseCost = (a, b) => Math.round(120 * Math.pow(Math.max(A.ITEM[a.id].grade, A.ITEM[b.id].grade) + 1, 2.2));
-  A.fuseChance = (a, b) => { const ga = A.ITEM[a.id].grade, gb = A.ITEM[b.id].grade, g = Math.max(ga, gb); return ga === gb ? A.FUSE_UP[g] : A.FUSE_UP[g] * .3; };
+  A.fuseChance = (a, b) => { const ga = A.ITEM[a.id].grade, gb = A.ITEM[b.id].grade, g = Math.max(ga, gb); if (g >= A.FUSE_MAX) return 0; return ga === gb ? A.FUSE_UP[g] : A.FUSE_UP[g] * .45; };
   A.fuse = function (ua, ub) {
     const S = A.S, a = A.findItem(ua), b = A.findItem(ub);
-    if (!a || !b || ua === ub) return { err: '무기 두 개를 골라요' };
-    if (A.ITEM[a.id].slot !== 'weapon' || A.ITEM[b.id].slot !== 'weapon') return { err: '무기끼리만 합성할 수 있어요' };
+    if (!a || !b || ua === ub) return { err: '장비 두 개를 골라요' };
+    const slot = A.ITEM[a.id].slot; if (A.ITEM[b.id].slot !== slot) return { err: '같은 부위끼리만 합성할 수 있어요' };
     const cost = A.fuseCost(a, b); if (S.gold < cost) return { err: '골드가 부족해요' };
     S.gold -= cost;
     const [hi, lo] = A.ITEM[a.id].grade > A.ITEM[b.id].grade || (A.ITEM[a.id].grade === A.ITEM[b.id].grade && a.p >= b.p) ? [a, b] : [b, a];
-    let g = A.ITEM[hi.id].grade; const up = rand() < A.fuseChance(a, b); if (up) g = Math.min(8, g + 1);
+    let g = A.ITEM[hi.id].grade; const up = rand() < A.fuseChance(a, b); if (up) g = Math.min(A.FUSE_MAX, g + 1);
     const cat = rand() < .5 ? A.ITEM[hi.id].cat : A.ITEM[lo.id].cat;
     const pool = A.BYCAT[cat][g], id = pool[Math.floor(rand() * pool.length)];
     const base = up ? 30 * A.GMULT[g] * (.95 + rand() * .15) : hi.p;
     const p = +(base * 1.05 + lo.p * .25).toFixed(1);
     const skm = {}; [...(hi.s || []), ...(lo.s || [])].forEach(([sid, lv]) => { skm[sid] = Math.max(skm[sid] || 0, lv); }); const sk = Object.entries(skm).sort((x, y) => y[1] - x[1]).slice(0, A.SKILL_SLOTS[g]);
     const inst = { u: S.uid++, id, p, up: Math.max(hi.up || 0, lo.up || 0), el: hi.el || lo.el || '', s: sk, boss: Math.max(hi.boss || 0, lo.boss || 0), by: S.name, fused: (Math.max(hi.fused || 0, lo.fused || 0)) + 1 };
-    const wasEq = S.equip.weapon === ua || S.equip.weapon === ub;
-    S.items = S.items.filter(i => i.u !== ua && i.u !== ub); if (wasEq) S.equip.weapon = null;
-    S.items.push(inst); if (wasEq) S.equip.weapon = inst.u; A.invalidate(); A.autoEquipNew(inst);
+    const wasEq = S.equip[slot] === ua || S.equip[slot] === ub;
+    S.items = S.items.filter(i => i.u !== ua && i.u !== ub); if (wasEq) S.equip[slot] = null;
+    S.items.push(inst); if (wasEq) S.equip[slot] = inst.u; A.invalidate(); A.autoEquipNew(inst);
     const isNew = !S.found[id]; S.found[id] = (S.found[id] || 0) + 1; if (g > S.best) S.best = g;
-    S.fuses = (S.fuses || 0) + 1; A.quest('craft');
+    S.fuses = (S.fuses || 0) + 1; A.quest('craft'); A.vquest('grade', null, 1, g);
     const exp = A.gainExp((g + 1) * (g + 1) * 8);
     A.save(); A.emit('equipchange');
     if (up && g >= 6) A.emit('bigcraft', inst);
@@ -199,6 +221,27 @@
     if (!A.S) return; const d = A.daily();
     if (type === 'map') { if (d.maps.includes(mapIdx)) return; d.maps.push(mapIdx); }
     d.q.forEach(q => { if (q.type === type && !q.done && q.p < q.n) { q.p++; if (q.p >= q.n) A.emit('questready', q); } });
+  };
+  /* ---------- 마을 퀘스트 (촌장) ---------- */
+  A.vqState = vid => { const S = A.S; S.vq = S.vq || {}; return S.vq[vid] || (S.vq[vid] = { i: 0, p: 0 }); };
+  A.vqCur = vid => { const v = A.VILLAGES[vid], st = A.vqState(vid); return v.q[st.i] || null; };
+  // 진행: type, map(없으면 아무 맵), n(기본 1), extra(등급 등)
+  A.vquest = function (type, map, n = 1, g) {
+    if (!A.S || !A.VILLAGES) return;
+    for (const v of A.VILLAGES) {
+      if (!(A.S.visited || []).includes(v.id)) continue;
+      const q = A.vqCur(v.id), st = A.vqState(v.id); if (!q || st.p >= q.n || q.t !== type) continue;
+      if (q.map != null && q.map !== map) continue; if (q.g != null && !(g >= q.g)) continue;
+      st.p = Math.min(q.n, st.p + n); if (st.p >= q.n) A.emit('vquestready', v, q);
+    }
+  };
+  A.vqReward = (v, q) => ({ gold: q.gold, exp: Math.round(A.needExp(A.S.lv) * .15 * (q.exp || 1)), rune: q.rune || 0, food: q.food || 0 });
+  A.claimVQ = function (vid) {
+    const v = A.VILLAGES[vid], q = A.vqCur(vid), st = A.vqState(vid), S = A.S; if (!q) return null;
+    if (q.t === 'deliver') { if ((S.mats[q.mat] || 0) < q.n) return null; S.mats[q.mat] -= q.n; if (S.mats[q.mat] <= 0) delete S.mats[q.mat]; }
+    else if (st.p < q.n) return null;
+    const r = A.vqReward(v, q); S.gold += r.gold; A.gainExp(r.exp); S.cons.rune = (S.cons.rune || 0) + r.rune; if (r.food) S.cons[v.food.id] = (S.cons[v.food.id] || 0) + r.food;
+    st.i++; st.p = 0; S.questDone = (S.questDone || 0) + 1; A.save(); return r;
   };
   A.claimQuest = function (i) {
     const d = A.daily(), q = d.q[i]; if (!q || q.done || q.p < q.n) return null;

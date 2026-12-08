@@ -319,3 +319,87 @@ img.px,.ic img,.npc img,.heroimg img,.gsel img,.fcell img,.prow img,.arena img,.
 .hb.sk.pick{border-color:#ffd23f;box-shadow:0 0 10px rgba(255,210,63,.8)}
 .statrow .btn{min-width:42px;padding:0 8px}
 .skrow.own{opacity:.85}.skrow .px{image-rendering:pixelated;flex:none}
+
+/* v10 연성 확률표 */
+.odds{margin-top:6px;padding:6px 8px;border:1px solid rgba(200,160,80,.35);border-radius:8px;background:rgba(0,0,0,.25)}
+.ogrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}
+.oc{position:relative;padding:2px 4px;border-radius:5px;background:rgba(255,255,255,.05);font-size:11px;display:flex;justify-content:space-between;overflow:hidden}
+.oc span{font-weight:700}.oc b{font-weight:400}
+.oc i{position:absolute;left:0;bottom:0;height:2px;background:currentColor;opacity:.8}
+.oc.g0{color:#9a9a9a}.oc.g1{color:#c9c9c9}.oc.g2{color:#8fe08f}.oc.g3{color:#7fd6ff}.oc.g4{color:#5a8dff}.oc.g5{color:#c07bff}.oc.g6{color:#ff6b6b}.oc.g7{color:#ffd23f}.oc.g8{color:#ff8ad8;text-shadow:0 0 6px #8af}.oc.fail{color:#a77}
+
+/* ===== v10 UI 정리: 탐험 화면 한 화면에 (스크롤 없음) + 가로 모드 ===== */
+#scr-explore{display:flex;flex-direction:column;gap:6px;overflow:hidden;padding:6px}
+#scr-explore[hidden]{display:none}
+.exL{flex:1;display:flex;flex-direction:column;min-height:0}
+.exL .maphead{margin-bottom:6px}
+.maphead .mn b{font-size:14px}.maphead .mv{width:40px;min-height:40px}
+#mapWrap{flex:1;min-height:260px;aspect-ratio:auto!important;width:100%}
+.exR{flex:none;display:flex;flex-direction:column;gap:4px}
+.exR .hpline{margin:0}
+.hpline span{font-size:11px;min-width:84px;text-align:right}
+.buffs{display:flex;flex-wrap:wrap;gap:4px}.buffs:empty{display:none}
+.bchip{font-size:11px;padding:1px 8px;border-radius:10px;background:rgba(255,210,63,.15);border:1px solid rgba(255,210,63,.5);color:#ffe2a0}
+.qtrack{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:11px;line-height:1.35}
+.qt{background:rgba(0,0,0,.35);border:1px solid rgba(200,160,80,.35);border-radius:6px;padding:4px 6px;min-width:0}
+.qt:first-child{grid-column:1/-1}
+.qt>b{display:block;color:#ffd97a;font-size:11px}
+.qt div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8ccb0}
+.qt .ok{color:#8fffb0}.qt .warn{color:#ff8a8a;font-weight:700}
+.exR .feed{display:flex;gap:10px;overflow-x:auto;white-space:nowrap;font-size:11px;background:rgba(0,0,0,.35);border:1px solid rgba(200,160,80,.25);border-radius:6px;padding:3px 6px;scrollbar-width:none}
+.exR .feed>div{flex:none;display:flex;align-items:center;gap:3px}.exR .feed img{width:16px;height:16px}
+.exR .news{font-size:11px;padding:3px 8px;margin:0}
+/* 맵 위 버튼 */
+#hudTL{position:absolute;left:6px;top:6px;display:flex;gap:5px;z-index:4}
+.hpill{min-height:28px;padding:0 10px;border-radius:14px;font-size:12px;background:rgba(14,10,18,.82);border:1px solid #c8a050;color:#ffe9b8;position:relative;font-family:"Gowun Batang",serif;font-weight:700}
+.hpill.stat b{position:absolute;right:-6px;top:-7px;background:#e5484d;color:#fff;border-radius:9px;min-width:18px;height:18px;line-height:18px;font-size:11px;padding:0 3px;text-align:center}
+.hpill.stat b:empty{display:none}
+.hpill.stat.on{border-color:#ffd23f;color:#ffd23f;animation:stpulse 1s infinite alternate}
+#hud{padding:6px!important;align-items:flex-end!important}
+#hud .hudL{flex-direction:column;gap:5px!important}
+#hud .hudL .hb{width:42px;height:42px}#hud .hudL .hb.sm{width:42px;height:42px;font-size:10px}
+#hud .hudR{display:grid!important;grid-template-columns:repeat(2,54px);gap:6px!important}
+#hud .hudR .hb.sk{width:54px;height:54px}
+#bossBar{position:absolute;left:50%;top:40px;transform:translateX(-50%);width:62%;z-index:4;text-align:center;font-size:11px;color:#ffd0d0;text-shadow:0 1px 2px #000;pointer-events:none}
+#bossBar .bar{height:8px;background:#2a0a0a;border:1px solid #ff6b6b;border-radius:4px;overflow:hidden}#bossBar .bar i{display:block;height:100%;background:linear-gradient(#ff8a8a,#c81e2e)}
+#bossBar[hidden]{display:none}
+/* 마을 화면 공용 */
+.pbar{height:7px;background:#1a1016;border:1px solid #6a4a2a;border-radius:4px;overflow:hidden;margin:3px 0}.pbar i{display:block;height:100%}
+.lrow.vq.done{opacity:.55}.lrow.vq.lock{opacity:.4}.lrow.vq.cur{border-left:3px solid #ffd23f;padding-left:6px}
+.wheelbox{position:relative;width:220px;height:220px;margin:6px auto 12px}
+.wheel{width:100%;height:100%;border-radius:50%;border:4px solid #c8a050;box-shadow:0 0 0 3px #000,0 0 20px rgba(255,210,63,.35);position:relative}
+.wheel span{position:absolute;left:50%;top:50%;width:70px;margin-left:-35px;margin-top:-8px;text-align:center;font-size:10px;font-weight:700;color:#1a1016;text-shadow:0 0 2px #fff;transform-origin:50% 50%}
+.wpin{position:absolute;left:50%;top:-14px;transform:translateX(-50%);color:#ffd23f;font-size:24px;text-shadow:0 2px 3px #000}
+.pond{position:relative;height:120px;border-radius:50%/40%;background:radial-gradient(ellipse at 50% 40%,#5aa0b8,#1f4a5c 70%,#0e2a36);border:3px solid #3a6a4a;overflow:hidden;margin:6px 0}
+.pond .ripple{position:absolute;left:50%;top:50%;width:40px;height:16px;margin:-8px 0 0 -20px;border:2px solid rgba(255,255,255,.4);border-radius:50%;animation:rip 2s infinite}
+@keyframes rip{from{transform:scale(.5);opacity:1}to{transform:scale(3);opacity:0}}
+.pond .bob{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#ff4d4d;font-size:18px;text-shadow:0 0 4px #fff}
+.pond .bob.wait{animation:bobw 1.4s ease-in-out infinite}.pond .bob.bite{animation:bobb .25s infinite}
+@keyframes bobw{50%{transform:translate(-50%,-40%)}}@keyframes bobb{50%{transform:translate(-50%,-10%)}}
+.fbar{position:relative;height:22px;background:#1a1016;border:2px solid #c8a050;border-radius:6px;margin-top:6px}
+.fzone{position:absolute;top:0;bottom:0;background:rgba(95,242,138,.55)}
+.fneedle{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;background:#ffd23f;box-shadow:0 0 6px #ffd23f}
+.fbar[hidden]{display:none}
+
+/* ===== 가로 모드: 왼쪽 세로 메뉴 + 넓은 맵 + 오른쪽 정보 ===== */
+@media (orientation:landscape) and (min-width:700px){
+  #app{max-width:none;display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto 1fr}
+  #top{grid-column:1/-1}
+  #nav{grid-column:1;grid-row:2;grid-template-columns:1fr!important;grid-auto-rows:1fr;border-top:0;border-right:1px solid #8a6c3a;padding-bottom:0}
+  #nav button{min-height:0;border-right:0;border-bottom:1px solid #000}
+  #view{grid-column:2;grid-row:2}
+  #scr-explore{flex-direction:row;padding:8px}
+  .exL{min-width:0}
+  .exR{width:270px;overflow-y:auto}
+  .exR .feed{flex-direction:column;white-space:normal;overflow:visible}
+  .qtrack{grid-template-columns:1fr}
+  .qt div{white-space:normal}
+  .scr:not(#scr-explore){display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:0 10px;align-content:start;padding:10px 14px}
+  .scr:not(#scr-explore)[hidden]{display:none}
+  .scr:not(#scr-explore)>#tBack,.scr:not(#scr-explore)>.chips,.scr:not(#scr-explore)>#amode,.scr:not(#scr-explore)>.wide{grid-column:1/-1;justify-self:start}
+  #modal .mbox{max-width:560px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #top{padding:3px 8px}#top .ava{width:30px;height:30px}
+  .exL .maphead .mv{min-height:32px;width:34px}.exL .maphead{margin-bottom:4px}
+}

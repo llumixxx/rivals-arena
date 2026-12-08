@@ -115,13 +115,13 @@
   $('#onl').onclick = () => { if (A.Net.state === 'off') A.Net.connect(); show('online'); };
   function tick1s() {
     if (!A.S) return; refreshTop();
-    if (cur === 'explore') { const st = A.stat(), hp = A.S.hp == null ? st.hp : A.S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp); $('#pot1n').textContent = A.S.cons.pot1 || 0; $('#pot2n').textContent = A.S.cons.pot2 || 0; }
+    if (cur === 'explore') { const st = A.stat(), hp = A.S.hp == null ? st.hp : A.S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp); renderSide(); }
   }
 
   /* ---------- 탐험 ---------- */
   function renderMapHead() {
     const mi = A.World.mi, M = A.MAPS[mi];
-    $('#mapName').textContent = M.name; const LV = A.mapLv(mi); $('#mapInfo').innerHTML = `${mi + 1} / ${A.MAPS.length} · <span style="color:${LV[0] > A.S.lv + 10 ? '#ff8a8a' : '#a8ffb0'}">몬스터 Lv ${LV[0]}~${LV[1]}</span>`; $('#goTown').style.display = mi === 0 ? 'none' : '';
+    $('#mapName').textContent = M.name + (A.World.vill ? ' · ' + A.World.vill.name : ''); const LV = A.mapLv(mi); $('#mapInfo').innerHTML = `${mi + 1} / ${A.MAPS.length} · <span style="color:${LV[0] > A.S.lv + 10 ? '#ff8a8a' : '#a8ffb0'}">몬스터 Lv ${LV[0]}~${LV[1]}</span>`; $('#goTown').style.display = A.World.vill ? 'none' : '';
     $('#mapDots').innerHTML = A.MAPS.map((m, i) => `<i class="${i === mi ? 'on' : ''}"></i>`).join('');
   }
   A.on('mapchange', () => { if (cur === 'explore') renderMapHead(); });
@@ -138,7 +138,7 @@
     $('#hPot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else { A.audio('ding'); tick1s(); } };
     $('#hStat').onclick = () => { A.audio('tap'); A.openStats(); };
     $('#hAuto').onclick = () => { A.S.autoPot = !A.S.autoPot; A.save(); A.toast(A.S.autoPot ? '체력이 35% 아래로 떨어지면 물약을 자동으로 마셔요' : '자동 물약을 껐어요'); A.emit('hud'); };
-    $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); A.World.enter(0); A.toast('시작의 마을로 돌아왔어요'); };
+    $('#goTown').onclick = () => { if (A.World.task && A.World.task.type === 'fight') return A.toast('싸우는 중에는 못 가요'); const v = A.VILLAGES[A.S.home || 0]; A.World.enter(v.map); A.toast(v.name + '(으)로 돌아왔어요'); };
   }
   const skIc = {};
   A.skillIcon = sk => skIc[sk.id] || (skIc[sk.id] = iconImg(sk.ic));
@@ -153,7 +153,7 @@
   A.openStats = function (pickId) {
     if (pickId !== undefined) statPick = pickId;
     const S = A.S, st = A.stat(), P = S.st;
-    const val = { str: `공격력 ${fmt(st.atk)}`, agi: `공격 속도 ${st.spd} · 회피 ${(st.sk.dodge || 0).toFixed(1)}%`, int: `스킬 위력 ×${st.skp.toFixed(2)}`, vit: `방어력 ${fmt(st.def)}`, con: `최대 체력 ${fmt(st.hp)}`, luk: `치명타 ${(5 + st.sk.crit).toFixed(1)}% · 골드 +${st.sk.gold.toFixed(1)}%` };
+    const val = { str: `공격력 ${fmt(st.atk)}`, agi: `공격 속도 ${st.spd} · 회피 ${(st.sk.dodge || 0).toFixed(1)}%`, int: `마법 위력 ×${st.skp.toFixed(2)}`, vit: `방어력 ${fmt(st.def)}`, con: `최대 체력 ${fmt(st.hp)}`, luk: `치명타 ${(5 + st.sk.crit).toFixed(1)}% · 골드 +${st.sk.gold.toFixed(1)}%` };
     const learned = S.sklearn.map(id => A.World.SK[id]).filter(Boolean);
     A.modal(`<div class="ttl">능력치 <span class="muted">Lv.${S.lv}</span></div>
       <div class="win sp-box">남은 포인트 <b id="spN" style="font-size:22px;color:${S.sp ? '#ffd23f' : '#c8b890'}">${S.sp || 0}</b> <span class="muted">(레벨 업마다 +${A.SP_PER_LV})</span></div>
@@ -176,11 +176,24 @@
     $('#hPot1 b').textContent = S.cons.pot1 || 0; $('#hPot2 b').textContent = S.cons.pot2 || 0; $('#hAuto').classList.toggle('on', !!S.autoPot);
     document.querySelectorAll('#hSk [data-sk]').forEach(b => { const k2 = A.World.SK[S.skbar[+b.dataset.sk]]; if (!k2) return; const cd = A.World.cd[k2.id] || 0; b.style.setProperty('--p', (cd / k2.cd * 100) + '%'); b.querySelector('.cdv').textContent = cd > 0 ? Math.ceil(cd) : ''; });
     const sb = $('#hStat'); sb.classList.toggle('on', !!S.sp); sb.querySelector('b').textContent = S.sp ? S.sp : '';
+    const t = A.World.task, bb = $('#bossBar'), fb = t && t.type === 'fight' && t.mon.boss ? t.mon : null; bb.hidden = !fb; if (fb) { $('#bossName').textContent = '필드 보스 ' + fb.name + ' Lv' + fb.lv; $('#bossHp').style.width = Math.max(0, t.mf.hp / t.mf.maxHp * 100) + '%'; }
     const st = A.stat(), hp = S.hp == null ? st.hp : S.hp; $('#hpBar').style.width = (hp / st.hp * 100) + '%'; $('#hpTxt').textContent = fmt(hp) + '/' + fmt(st.hp);
   });
   A.on('autopot', () => A.toast('자동 물약을 마셨어요'));
-  $('#pot1').onclick = () => { if (!A.World.potion('pot1')) A.toast('작은 물약이 없어요. 상점에서 사요'); else tick1s(); };
-  $('#pot2').onclick = () => { if (!A.World.potion('pot2')) A.toast('큰 물약이 없어요. 상점에서 사요'); else tick1s(); };
+  // 오른쪽(가로)/아래(세로) 정보: 버프, 진행 중 퀘스트, 필드 보스
+  let sideKey = '';
+  function renderSide() {
+    const S = A.S, W = A.World, bl = A.buffList(), v = W.vill || A.VILLAGES[S.home || 0];
+    const vq = A.VILLAGES.map(x => ({ x, q: (S.visited || []).includes(x.id) ? A.vqCur(x.id) : null })).filter(o => o.q);
+    const boss = W.mons.find(m => m.boss && m.alive), d = A.daily(), dn = d.q.filter(q => q.done).length;
+    const html = (bl.length ? bl.map(b => `<span class="bchip">${esc(b.f.name)} ${Math.ceil(b.left / 60000)}분</span>`).join('') : '') + '|' +
+      `<div class="qt"><b>📜 마을 퀘스트</b>${vq.length ? vq.slice(0, 2).map(({ x, q }) => { const st = A.vqState(x.id), p = q.t === 'deliver' ? Math.min(q.n, S.mats[q.mat] || 0) : st.p; return `<div class="${p >= q.n ? 'ok' : ''}">${esc(x.name)} · ${esc(q.text)} <b>${p}/${q.n}</b></div>`; }).join('') : '<div class="muted">모든 마을 퀘스트 완료!</div>'}</div>` +
+      `<div class="qt"><b>⚔ 필드 보스</b><div class="${boss ? 'warn' : ''}">${boss ? `「${esc(boss.name)}」 등장! 작은 지도의 깜빡이는 점` : `${Math.max(0, Math.ceil(W.bossT))}초 뒤 등장${W.night() ? ' · 밤 축제 2배' : ''}`}</div></div>` +
+      `<div class="qt"><b>☀ 오늘의 퀘스트</b><div>${dn}/${d.q.length} 완료 · 모험가 길드</div></div>`;
+    if (html === sideKey) return; sideKey = html; const [b1, b2] = html.split('|');
+    $('#buffs').innerHTML = b1; $('#qtrack').innerHTML = b2;
+  }
+  A.on('buffs', () => { sideKey = ''; if (cur === 'explore') renderSide(); });
   const feed = [];
   A.on('gain', (m, n) => { feed.unshift([m, n]); feed.length = Math.min(feed.length, 5); if (cur === 'explore') renderFeed(); });
   function renderFeed() { if (feed.length) $('#feed').innerHTML = feed.map(([m, n]) => `<div><img class="px" src="${PX.matURL(m)}" alt="">${esc(m.name)} <b style="color:${m.rare ? '#b88a00' : 'var(--grn)'}">+${n}</b>${m.rare ? ' <span class="muted">희귀</span>' : ''}</div>`).join(''); }
@@ -189,20 +202,23 @@
   let pot = [], aFilter = 'all', busy = false;
   const caulURL = col => PX.cauldronURL(col);
   const have = id => (A.S.mats[id] || 0) - pot.filter(x => x === id).length;
-  let alchMode = 'brew', fz = [];
-  const amTabs = () => `<div class="chips" id="amode" style="margin-bottom:8px"><button class="chip ${alchMode === 'brew' ? 'on' : ''}" data-m="brew">재료 연성</button><button class="chip ${alchMode === 'fuse' ? 'on' : ''}" data-m="fuse">무기 합성</button></div>`;
+  let alchMode = 'brew', fz = [], fzSlot = 'weapon';
+  const amTabs = () => `<div class="chips" id="amode" style="margin-bottom:8px"><button class="chip ${alchMode === 'brew' ? 'on' : ''}" data-m="brew">재료 연성</button><button class="chip ${alchMode === 'fuse' ? 'on' : ''}" data-m="fuse">장비 합성</button></div>`;
   function bindAm() { $('#amode').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !busy) { alchMode = b.dataset.m; renderAlch(); } }; }
   function renderFuse() {
     const S = A.S; fz = fz.filter(u => A.findItem(u));
-    const ws = S.items.filter(i => A.ITEM[i.id].slot === 'weapon' && !fz.includes(i.u)).sort((a, b) => A.ITEM[b.id].grade - A.ITEM[a.id].grade || b.p - a.p);
+    if (fz.length) fzSlot = A.ITEM[A.findItem(fz[0]).id].slot;
+    const eqd = new Set(Object.values(S.equip));
+    const ws = S.items.filter(i => A.ITEM[i.id].slot === fzSlot && !fz.includes(i.u)).sort((a, b) => A.ITEM[b.id].grade - A.ITEM[a.id].grade || b.p - a.p);
     const a = fz[0] && A.findItem(fz[0]), b = fz[1] && A.findItem(fz[1]);
     const ch = a && b ? A.fuseChance(a, b) : 0, cost = a && b ? A.fuseCost(a, b) : 0, gHi = a && b ? Math.max(A.ITEM[a.id].grade, A.ITEM[b.id].grade) : -1;
-    const slot = (it, i) => it ? `<button class="fslot full" data-x="${i}">${A.icon(it)}<div class="fsn">${A.iname(it)}</div>${S.equip.weapon === it.u ? '<span class="fseq">장착 중</span>' : ''}</button>` : `<div class="fslot"><span class="muted">무기 ${i + 1}</span></div>`;
-    $('#scr-alch').innerHTML = amTabs() + `<div class="win"><div class="ttl">무기 합성 <span>두 무기를 녹여 새 무기로</span></div>
-      <div class="fuse ${busy ? 'boil' : ''}">${slot(a, 0)}<div class="fplus">+</div>${slot(b, 1)}<div class="fplus">→</div><div class="fslot res">${a && b ? `<div style="text-align:center">${A.gtag(gHi)}${ch ? `<div class="muted" style="font-size:12px">${(ch * 100).toFixed(0)}% 확률로<br>${A.gtag(Math.min(8, gHi + 1))}</div>` : ''}</div>` : '<span class="muted">?</span>'}</div></div>
-      ${a && b ? `<p class="muted" style="margin:6px 0">높은 등급 ${A.GRADES[gHi]}급 이상 확정 · 같은 등급끼리 합치면 한 단계 오를 확률이 커요 · 능력치는 두 무기 힘을 합쳐요 · 강화 수치와 스킬도 이어받아요</p>` : '<p class="muted" style="margin:6px 0">아래에서 무기 두 개를 골라요. 같은 등급끼리 합치면 등급이 오를 확률이 커요!</p>'}
+    const slot = (it, i) => it ? `<button class="fslot full" data-x="${i}">${A.icon(it)}<div class="fsn">${A.iname(it)}</div>${eqd.has(it.u) ? '<span class="fseq">장착 중</span>' : ''}</button>` : `<div class="fslot"><span class="muted">장비 ${i + 1}</span></div>`;
+    $('#scr-alch').innerHTML = amTabs() + `<div class="win"><div class="ttl">장비 합성 <span>같은 부위 두 개 → 새 장비 하나 · 최고 SS급까지</span></div>
+      <div class="fuse ${busy ? 'boil' : ''}">${slot(a, 0)}<div class="fplus">+</div>${slot(b, 1)}<div class="fplus">→</div><div class="fslot res">${a && b ? `<div style="text-align:center">${A.gtag(gHi)}${ch ? `<div class="muted" style="font-size:12px">${(ch * 100).toFixed(0)}% 확률로<br>${A.gtag(gHi + 1)}</div>` : `<div class="muted" style="font-size:11px">${gHi >= A.FUSE_MAX ? '합성으로는<br>더 못 올라요' : ''}</div>`}</div>` : '<span class="muted">?</span>'}</div></div>
+      ${a && b ? `<p class="muted" style="margin:6px 0">높은 등급 ${A.GRADES[gHi]}급 이상 확정 · 같은 등급끼리 합치면 한 단계 오를 확률이 커요 · 능력치는 두 장비 힘을 합쳐요 · 강화 수치와 스킬도 이어받아요</p>` : `<p class="muted" style="margin:6px 0">부위를 고르고 장비 두 개를 골라요. 같은 등급끼리 합치면 오를 확률이 커요!<br>오를 확률: ${A.FUSE_UP.slice(0, A.FUSE_MAX).map((v, g) => A.GRADES[g] + '→' + A.GRADES[g + 1] + ' ' + Math.round(v * 100) + '%').join(' · ')}</p>`}
       <button class="btn gold big" id="doFuse" style="width:100%" ${a && b && !busy ? '' : 'disabled'}>합성하기 ${cost ? '· ' + fmt(cost) + 'G' : ''}</button></div>
-      <div class="win"><div class="ttl">내 무기 <span>${ws.length}개</span></div><div class="igrid" id="fzinv">${ws.length ? ws.map(i => `<button class="icell" data-u="${i.u}">${A.icon(i)}<span class="lbl">${esc(A.ITEM[i.id].name)}${i.up ? ' +' + i.up : ''}</span>${S.equip.weapon === i.u ? '<span class="cnt">E</span>' : ''}</button>`).join('') : '<p class="muted">합성할 무기가 없어요. 재료 연성으로 무기를 만들어요.</p>'}</div></div>`;
+      <div class="win"><div class="ttl">내 장비 <span>${ws.length}개</span></div><div class="chips" id="fzslot">${A.EQUIP_SLOTS.map(([k, n]) => `<button class="chip ${k === fzSlot ? 'on' : ''}" data-sl="${k}">${n} ${S.items.filter(i => A.ITEM[i.id].slot === k).length}</button>`).join('')}</div><div class="igrid" id="fzinv" style="margin-top:6px">${ws.length ? ws.map(i => `<button class="icell" data-u="${i.u}">${A.icon(i)}<span class="lbl">${esc(A.ITEM[i.id].name)}${i.up ? ' +' + i.up : ''}</span>${eqd.has(i.u) ? '<span class="cnt">E</span>' : ''}</button>`).join('') : '<p class="muted">이 부위 장비가 없어요. 재료 연성으로 만들어요.</p>'}</div></div>`;
+    $('#fzslot').onclick = e => { const b = e.target.closest('[data-sl]'); if (!b || busy) return; fzSlot = b.dataset.sl; fz = []; renderFuse(); };
     bindAm();
     $('#fzinv').onclick = e => { const btn = e.target.closest('[data-u]'); if (!btn || busy) return; if (fz.length >= 2) fz.shift(); fz.push(+btn.dataset.u); A.audio('tap'); renderFuse(); };
     document.querySelectorAll('[data-x]').forEach(x => x.onclick = () => { if (busy) return; fz.splice(+x.dataset.x, 1); renderFuse(); });
@@ -225,8 +241,9 @@
       <div class="cauld ${busy ? 'boil' : ''}" style="--brew:${col}"><img class="px" src="${caulURL(col)}" alt=""></div>
       <div class="row between" style="margin:4px 0"><span class="muted">재료 <b style="color:var(--ink)">${pot.length}</b>/15 · 최소 2개</span><button class="btn" id="odds" style="min-height:26px;font-size:11px">등급 확률</button></div>
       <div class="slots" id="slots">${Array.from({ length: 15 }, (_, i) => pot[i] ? `<button class="slot full" data-i="${i}" aria-label="${esc(A.MAT[pot[i]].name)} 빼기"><img class="px" src="${PX.matURL(A.MAT[pot[i]])}" alt=""></button>` : `<div class="slot"></div>`).join('')}</div>
+      ${oddsBox()}
       <div class="row" style="margin-top:8px"><button class="btn" id="clearPot">비우기</button><button class="btn" id="randPot">아무거나</button><button class="btn grn big" id="brew" style="flex:1" ${pot.length < 2 || busy ? 'disabled' : ''}>연성하기</button></div>
-      <p class="muted" style="margin:6px 0 0">등급은 오직 운! 재료 성질(금속·가죽·보석…)은 무엇이 나올지만 바꿔요. 재료를 많이 넣으면 능력치가 조금 오르고, 보스 재료는 +25%.</p></div>
+      <p class="muted" style="margin:6px 0 0">좋은 재료(깊은 맵·희귀·보스)를 많이 넣을수록 높은 등급 확률이 올라요. 재료 성질(금속·가죽·보석…)은 나올 종류를 정해요.</p></div>
       <div class="win"><div class="ttl">내 재료</div><div class="chips" id="atags">${tags.map(t => `<button class="chip ${t === aFilter ? 'on' : ''}" data-t="${t}">${t === 'all' ? '전체' : A.TAGN[t]}</button>`).join('')}</div>
       <div class="igrid" id="minv" style="margin-top:6px">${shown.length ? shown.map(id => { const m = A.MAT[id], h = have(id); return `<button class="icell" data-id="${id}" ${h <= 0 ? 'style="opacity:.35"' : ''}>${A.matIcon(m)}<span class="cnt">${h}</span><span class="lbl">${esc(m.name)}</span></button>`; }).join('') : '<p class="muted">재료가 없어요. 탐험에서 모으거나 상점에서 사요.</p>'}</div></div>`;
     bindAm();
@@ -236,7 +253,14 @@
     $('#clearPot').onclick = () => { if (!busy) { pot = []; renderAlch(); } };
     $('#randPot').onclick = () => { if (busy) return; pot = []; const pool = []; ids.forEach(id => { if (A.MAT[id].boss) return; for (let i = 0; i < Math.min(S.mats[id], 4); i++) pool.push(id); }); const n = Math.min(pool.length, 2 + Math.floor(rand() * 5)); for (let i = 0; i < n; i++) pot.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]); renderAlch(); };
     $('#brew').onclick = doBrew; $('#rbook').onclick = recipeBook;
-    $('#odds').onclick = () => A.modal(`<div class="ttl">등급 확률 (오직 운)</div>${A.GCHANCE.map((v, g) => `<div class="row between"><span>${A.gtag(g)} ${A.GNAME[g]}</span><b>${v}%</b></div>`).join('')}<p class="muted">레벨·재료와 상관없어요. 「연금술사의 운」 스킬이 B급 이상 확률을 조금 올려요.</p><button class="btn" data-close style="width:100%">닫기</button>`);
+    $('#odds').onclick = () => A.modal(`<div class="ttl">등급 확률 정리</div>${A.GCHANCE.map((v, g) => `<div class="row between"><span>${A.gtag(g)} ${A.GNAME[g]}</span><b>기본 ${v}%</b></div>`).join('')}<p class="muted">재료 품질: 보통 재료 1점(깊은 맵일수록 +), 희귀 재료 4점+, 보스 재료 14점. 점수가 높을수록 B급 이상 확률이 몇 배로 올라요. 운 능력치와 「연금술사의 운」도 B급 이상을 올려요. 실패 5%.</p><button class="btn" data-close style="width:100%">닫기</button>`);
+  }
+  function oddsBox() {
+    const o = A.brewOdds(pot, A.stat().sk.alch), q = A.brewQuality(pot), kinds = {};
+    pot.forEach(id => { const t = A.MAT[id].tag; kinds[t] = (kinds[t] || 0) + 1; });
+    const fmtP = v => v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v.toFixed(2);
+    return `<div class="odds"><div class="row between"><b>등급 확률</b><span class="muted">재료 품질 <b style="color:${q > .8 ? '#ffd23f' : q > .3 ? '#9be7ff' : 'var(--ink)'}">${'★'.repeat(Math.min(5, Math.ceil(q * 3.2)))}${'☆'.repeat(5 - Math.min(5, Math.ceil(q * 3.2)))}</b></span></div>
+      <div class="ogrid">${o.map((v, g) => `<div class="oc g${g}"><span>${A.GRADES[g]}</span><b>${fmtP(v)}%</b><i style="width:${Math.min(100, Math.sqrt(v / 34) * 100)}%"></i></div>`).join('')}<div class="oc fail"><span>실패</span><b>${A.FAIL}%</b></div></div></div>`;
   }
   function brewColor() { const c = {}; pot.forEach(id => { const m = A.MAT[id]; c[m.color] = (c[m.color] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; }
   function doBrew() {
