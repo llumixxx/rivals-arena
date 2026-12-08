@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{background:#2a2a30;margin:8px}.r{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}img{background:radial-gradient(#4a6a3a,#22301a);border-radius:6px}</style></head><body>
+<script src="../js/data.js"></script><script src="../js/art.js"></script>
+<script>
+const A=window.A,P=A.ART,add=h=>document.body.insertAdjacentHTML('beforeend',h),im=(u,w,h)=>`<img src="${u}" width="${w}" height="${h||w}">`;
+let h='<div class=r>';[{g:'m'},{g:'f'},{g:'m',hs:1,hair:'#e0b04a'},{g:'m',hs:2,hair:'#d8453a',face:'cool'},{g:'f',hs:1,hair:'#ff8ac0',face:'smile'},{g:'f',hs:2,hair:'#2a2a30',face:'cat'},{g:'m',face:'cool',armor:6,helm:7,cape:8,boots:3,shield:5,gloves:6,weapon:{id:'sword_8_2'}},{g:'f',face:'heart',armor:7,cape:4,gloves:3,boots:7,weapon:{id:'staff_6_1'}},{g:'m',face:'angry',armor:2,helm:3,boots:2,shield:2,weapon:{id:'axe_3_1'}},{g:'f',face:'smile',armor:8,helm:8,cape:7,boots:8,gloves:8,shield:8,weapon:{id:'spear_8_0'}},{g:'m',face:'angry',hat:{kind:'wizard',color:'#6a3ad0'},cloth:'#6a3ad0'}].forEach(l=>h+=im(P.charURL(l,0),144,192));add(h+'</div>');
+h='<div class=r>';A.FACES.forEach(f=>h+=im(P.faceURL({g:'f'},f.id),64));add(h+'</div>');
+h='<div class=r>';for(const c of A.CATS.slice(0,22)) h+=im(P.itemURL(c.key+'_6_1'),72);add(h+'</div>');
+h='<div class=r>';A.MAPS.slice(0,8).forEach(m=>m.mons.forEach(([n,s,c])=>h+=im(P.monCanvas(s,c).toDataURL(),72)));A.BOSSES.forEach(b=>h+=im(P.bossURL(b),110));add(h+'</div>');
+</script></body></html>
