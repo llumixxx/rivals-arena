@@ -1,27 +1,34 @@
-# 놀이공원 타이쿤 — 규칙과 파일 구조
+# 놀이공원 타이쿤 — 규칙과 파일 구조 (v2)
 
-롤러코스터 타이쿤 3 느낌의 3D 놀이공원 경영 게임. 주소: https://rivals-arenaharang2.vercel.app/themepark/
+롤러코스터 타이쿤 느낌의 3D 놀이공원 경영 게임. 주소: https://rivals-arenaharang2.vercel.app/themepark/
 
 ## 만드는 규칙 (꼭 지킬 것)
-- 빌드 도구·설치 없음. HTML·CSS·JS만. `index.html` 더블클릭으로도 돌아가야 함 → ES 모듈·`fetch` 금지.
-- three.js는 `js/three.min.js`(r160, 전역 `THREE`)를 `<script src>`로. 게임 코드는 `index.html` 안 `<script>` 하나, `(()=>{'use strict'; … })()`로 감쌈.
+- 빌드 도구·설치 없음. HTML·CSS·JS만. `index.html` 더블클릭으로도 돌아가야 함 → ES 모듈·`fetch` 금지, 전부 `<script src>`.
+- 스크립트 순서: `js/three.min.js`(r160, 전역 `THREE`) → `js/models.js`(Kenney 모델 데이터, `window.TP_MODELS`) → `js/game.js`(게임 전체, `(()=>{'use strict'; … })()`).
 - 경로는 전부 상대경로 (`js/...`). `/`로 시작하면 다른 게임 파일을 가리켜서 깨짐.
-- 저장: `localStorage` 키 `themepark-save-v1` (같은 사이트의 다른 게임과 겹치지 않게). 형식 바꾸면 v2로 올리고 옮기는 코드.
+- 저장: `localStorage` 키 `themepark-save-v2` (v1은 40칸 맵이라 호환 안 됨). 형식 바꾸면 v3로.
 - 저장소 루트의 다른 게임 파일(`/index.html`, `/game.js`, `/alchemy/`, `vercel.json`, `README.md`)은 건드리지 않는다.
 - 모든 글은 한국어. 사용자는 중간 질문 없이 끝까지 만들고 Playwright로 직접 플레이해 본 뒤 짧게 보고받길 원함.
 
-## 코드 구조 (index.html 안, 위에서 아래 순서)
-- 카탈로그: `RIDES`(39종: id,이름,이모지,분류,가로,세로,건설비,탑승료,흥미ex,강도in,멀미na,정원cap,운행초dur,빌더b,옵션p), `SHOPS`(19), `ANIMALS`(52: 비용,우리크기s,인기ap,맹수pred,물aq,서식지hab), `DECO`, `PADD`(벤치·쓰레기통·가로등 — 길 위 시설), `STAFF_T`, `ADS`, `GOALS`.
-- 상태 `S`: 돈, 시간 `S.t`(하루 `DAY`=40초, 한 달 `MDAYS`=10일), 평점, 입장료, 성과급 `S.share`, 지형 `terrain`(0 잔디/1 물), `path`, `padd`, `bin`, `objs`, `staff`, `ads`, `fin`(cur/hist), `goals`, `stats`, `log`.
-- 3D: `MB.*` 놀이기구 모델 빌더(각 모델 `userData.anim(ph,sp,t,dt)`), `MB.track`은 코스터·기차·모노레일·후룸·고카트·급류 공용(CatmullRom 곡선 + 프레임). `buildShop`, `buildDeco`, `buildPadd`, `buildPen`.
-- 오브젝트: `placeObj/removeObj`, 입구 `o.ent`·출구 `o.ex` = 시설 바로 옆 칸(길이어야 손님이 옴). `rebuildLists()`가 `lists`(rides/shops/pens/deco/bench/bin/lamp) 갱신.
-- 손님: 그룹 단위(`groups`, 가족·연인·친구·혼자·노부부), 멤버별 욕구(hap,hun,thi,bla,en,nau,tol). `decide()`가 BFS(`bfs/pathTo`)로 목적지 고름. 렌더는 InstancedMesh(`P.*`, 최대 `MAXP`=800).
-- 놀이기구 운영 `rideStep`: idle→load→run→unload, 신뢰도 `rel` 떨어지면 고장(`broken`) → 수리공이 고침.
-- 구토: 멀미 70+ 이고 반경 4칸 안에 벤치가 없을 때만. 쓰레기: 다 먹으면 근처 쓰레기통, 없으면 45% 확률로 바닥.
-- 직원 `staffStep`: 미화원(청소·통 비우기), 수리공(수리·점검), 인형탈(주변 기분 UP). 숙련도·사기·땡땡이·징계·교육·월급.
-- 손님 들기: `pickUp` → `dropGuest`: 맹수 우리 → 잡아먹힘, 물/수조 → 익사, 그 외 → 길로 돌아감.
-- 경제: 월말 `newMonth` 급여(기본급+매출×성과급%) + 운영비. 유입 `attractRate()` = 매력×(평점/600)^1.6×입장료 계수×(1+광고)×3.2.
-- 시험용 전역 `window.__T` (step, placeObj, hire, pickUp, dropGuest, save, load …).
+## 그림
+- Kenney Coaster Kit (CC0, kenney.nl) 49개 모델을 `js/models.js`에 base64로 넣음 (위치·법선·UV·인덱스 + colormap.png). 라이선스 `js/KENNEY-LICENSE.txt`.
+- `kGeo(이름, 회전)`/`kMesh(...)`로 씀. 가판대·입구 건물·열차는 원래 −z를 보고 있어서 π 돌려 씀. 텍스처 `flipY=false`.
+- 길·대기줄: Kenney 길 조각(`path-*`, `queue-*`) 자동 연결 (`pathVar`: straight/corner/split/crossing + 회전).
+- 트랙: Kenney `coaster-*-track`(1칸짜리)을 곡선을 따라 휘어 하나의 메쉬로 (`bendTrack`), 침목 `*-segment`, 지지대 `support-*`. 완성형 코스터(`MB.track`)도 같은 방식.
+- 모델 다시 만들기: `/home/claude/tools2/glb2js.py`(GLB → models.js) 방식. Kenney 원본 zip은 opengameart.org에서 받음.
+- 평평한 놀이기구(회전목마 등)·동물(이모지 스프라이트)·사람(인스턴스 박스)은 직접 만든 3D.
+
+## 코드 구조 (js/game.js, 위에서 아래)
+- 맵 `N=80`, 땅 덩어리 `CH=10`. `S.own`(산 땅), 처음엔 x20~59·z40~79. `buyChunk`로 붙은 10×10 구역 구매(가격 `landPrice`).
+- `S.path`: 0 없음 / 1 길 / 2 대기줄. 손님 길찾기 `bfs`는 1만 다님. 놀이기구 입구가 대기줄이면 `calcJoin`이 대기줄 끝과 붙은 일반 길(`o.join`)을 찾고 `o.qchain`(입구→끝)을 따라 줄을 세움.
+- 카탈로그: `RIDES`(39 완성형 + `CTRACK` 6종 직접 만들기 `c_steel/c_wood/c_hang/c_mouse/c_mono/c_flume`), `SHOPS`(우산 가게 포함), `ANIMALS`, `DECO`, `PADD`, `STAFF_T`(미화원·수리공·인형탈·경비원), `ADS`, `GOALS`.
+- 연구: `START_UNL`만 처음에 열림. `S.res`(lv 0~3, cats, cur, pts), 매일 `RES_LV` 점수, `resCost(d)=건설비/5만(20~400)`.
+- **직접 까는 트랙**: 역(3×2칸, `stationStart`) + 조각 `S,L,R,LL,RR,U,D,U2,D2,LOOP,B,K` (`pieceStep`). 높이 1칸=0.5. `canAddPiece`로 충돌 검사(`tocc` 맵: 칸별 트랙 높이 범위), 출발점에 같은 방향·높이 0으로 돌아오면 완성 → `trackGeo`(곡선·부드럽게·뱅킹) → `trackPhys`(1칸=4m, g=2.45, 체인 2.2, 부스터/브레이크, 모노레일은 자체 동력) → 흥미/강도/멀미/속도/낙차/G. `o.trk={k,pcs,laps,done}`, `o.cdef`가 완성된 놀이기구 정보.
+- 손님: 그룹(가족·연인·친구·혼자·노부부), 머리 위 감정 말풍선(`bub`, `renderBubbles`). 화장실 없으면 😡(오래 참으면 집에 감), 배고프면 😠, 비싸면 💸, 강도가 내성+2 넘으면 50% 길바닥 구토, 멀미 70+ 이고 근처 4칸에 벤치 없으면 구토. 비 오면 우산 없는 손님 기분↓(우산 가게). 화난 손님(평균 행복 26 미만, 가족 제외)은 경비원이 없으면 벤치·쓰레기통·가로등을 부숨(`S.pbroken`) → 미화원이 고침.
+- 경제: 월말 `newMonth` 급여(기본급+매출×성과급%) + 운영비(놀이기구 건설비 4%) + 대출 이자(`LOAN_RATE` 1.2%/월). 대출 한도 1.5억. 평점(`updateRating`)이 유입(`attractRate`)을 결정.
+- 날씨 `S.weather`(맑음/흐림/비), `applyWeather`, 비 입자 `updRain`.
+- 입력: 휴대폰에서 설치 도구일 땐 한 손가락 = 위치 정하기/그리기(화면 안 움직임), 두 손가락 = 이동·확대·회전, `✋ 화면 이동` 버튼(`panLock`)으로 한 손가락 이동. 설치는 `✔ 설치`(`tryPlace`).
+- 시험용 전역 `window.__T` (step, placeObj, tbAdd, tbUndo, openTB, canAddPiece, buyChunk, act, save, load …).
 
 ## 시험 방법
-Playwright로 `file://…/themepark/index.html` 열기 → `[data-m="close"]` 누르고 `__T`로 공원 짓고 `__T.step(0.05)` 여러 번 → 오류·수치 확인. 휴대폰 크기(390x844)도 탭으로 확인.
+Playwright로 `file://…/themepark/index.html` 열기 → `[data-m="close"]` → `__T`로 공원·트랙 만들고 `__T.step(0.05)` 반복 → 오류·수치 확인. 휴대폰은 `hasTouch` + CDP `Input.dispatchTouchEvent`로 진짜 터치 드래그 확인.
