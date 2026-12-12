@@ -153,6 +153,7 @@ function renderSetup(back){$('title').textContent='🚗 우리 가족 드라이�
 function renderStart(){$('title').textContent='🚗 우리 가족 드라이브 게임';const q=new URLSearchParams(location.search).get('room')||'';
  const unl=Math.floor(SV.stars/10);
  scr.innerHTML=`<div class="scroll col">
+  <a href="../familyparty/index.html" class="card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;background:#e9e3ff"><span style="font-size:34px">🎲</span><span style="flex:1"><b style="font-size:19px">새 게임: 가족 파티</b><br><span class="muted">주사위 보드판 + 카트 레이스·줄다리기 미니게임</span></span>▶</a>
   <a href="../jumpfamily/index.html" class="card" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit;background:var(--y)"><span style="font-size:34px">🐾</span><span style="flex:1"><b style="font-size:19px">새 게임: 점프 패밀리</b><br><span class="muted">각자 캐릭터로 같이 달리는 협동 점프 게임</span></span>▶</a>
   <button class="card" id="meCard" style="display:flex;align-items:center;gap:12px;text-align:left"><span style="font-size:42px">${ME.emoji}</span><span style="flex:1"><b style="font-size:20px">${esc(ME.name)}</b><br><span class="muted">눌러서 이름·얼굴 바꾸기</span></span>✏️</button>
   <div class="card col"><h2 style="font-size:24px">👨‍👩‍👧‍👦 각자 폰으로 같이 해요</h2><p class="muted" style="margin:0">한 명이 방을 만들고, 나머지는 같은 4자리 코드로 들어와요. 차에서 데이터만 켜져 있으면 돼요.</p>
