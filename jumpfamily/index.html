@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>점프 패밀리 — 각자 폰으로 하는 협동 점프 게임</title>
+<meta name="claude:search" content="가족이 각자 폰으로 같은 방에 들어가 귀여운 동물 캐릭터를 하나씩 맡아 함께 달리고 점프하는 협동 횡스크롤 게임. 서로 머리를 밟아 높이 뛰고, 스위치를 같이 밟아 문을 열고, 쓰러진 가족은 비눗방울에서 구해 주며 꽃밭·동굴·하늘·성 네 스테이지의 깃발까지 간다.">
+<meta name="theme-color" content="#7fd3ff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 신나는 토요일 가족 소풍, 짧고 다정하게
+   IDEA: 그림책 속 동물 친구들이 손잡고 달리는 횡스크롤 소풍
+   PICTURE: 하늘색 화면, 초록 언덕, 아래쪽 큰 방향·점프 버튼
+   COLOUR and TYPE: 하늘 #7fd3ff, 풀 #5cc84a, 노랑 #ffd23f, 잉크 #1d2540 / Jua 제목, Gothic A1 본문
+   LAYOUT: 세로면 위 게임·아래 조작판, 가로면 게임 전체 + 양쪽 아래 버튼 */
+:root{--sky:#7fd3ff;--grass:#5cc84a;--y:#ffd23f;--ink:#1d2540;--bad:#ff5a5f;--good:#20a862;--line:rgba(29,37,64,.12)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:16px/1.45 "Gothic A1",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+body{background:linear-gradient(#7fd3ff,#c9f0ff 60%,#e9fbff)}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+h1,h2,h3{font-family:Jua,"Gothic A1",sans-serif;font-weight:400;margin:0;line-height:1.1}
+input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* 메뉴 화면 */
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;min-height:46px;margin-bottom:8px}
+.top h1{flex:1;font-size:26px;color:#fff;text-shadow:0 3px 0 rgba(29,37,64,.25);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.92);font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.12);flex:none}
+.scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding:2px 2px 10px}
+.card{background:#fff;border-radius:22px;box-shadow:0 5px 0 rgba(0,0,0,.1);padding:14px}
+.btn{border-radius:18px;padding:13px 16px;font-weight:800;font-size:18px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.16);min-height:54px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.16)}
+.btn:disabled{opacity:.45}
+.btn.y{background:var(--y)}.btn.g{background:var(--good);color:#fff}.btn.r{background:var(--bad);color:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.col{display:flex;flex-direction:column;gap:10px}
+.muted{opacity:.65;font-size:14px}
+.center{text-align:center}
+.txt{width:100%;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.chars button{background:#f1f6fb;border-radius:16px;padding:6px 0 4px;font-weight:800;font-size:13px}
+.chars button.on{background:var(--y)}
+.chars canvas{width:56px;height:56px;display:block;margin:0 auto}
+.fam{display:flex;gap:8px;flex-wrap:wrap}
+.av{background:#fff;border-radius:16px;padding:6px 10px 6px 6px;display:flex;align-items:center;gap:6px;font-weight:800;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.av canvas{width:34px;height:34px}
+.av.me{background:var(--y)}
+.lvs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lv{border-radius:20px;padding:12px;text-align:left;min-height:108px;display:flex;flex-direction:column;gap:2px;box-shadow:0 5px 0 rgba(0,0,0,.14);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.lv b{font-family:Jua;font-weight:400;font-size:22px}.lv span{font-size:13px;font-weight:700}
+.lv:active{transform:translateY(3px)}
+.lv.lock{filter:grayscale(.9);opacity:.6}
+.code{font-family:Jua;font-size:48px;letter-spacing:12px;line-height:1}
+.how li{margin:3px 0}
+/* 게임 화면 */
+#play{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
+#cvWrap{flex:1;position:relative;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hudBtns{position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));display:flex;gap:6px;z-index:3}
+#hudBtns .ib{width:40px;height:40px;font-size:18px;background:rgba(255,255,255,.85)}
+#ctrl{flex:none;height:min(34vh,190px);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px max(12px,env(safe-area-inset-bottom));background:linear-gradient(#3d6b2f,#2c5022);touch-action:none}
+#pad{width:min(58vw,250px);height:100%;max-height:130px;display:flex;border-radius:28px;background:rgba(255,255,255,.14);overflow:hidden;touch-action:none}
+#pad div{flex:1;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;transition:background .08s}
+#pad div+div{border-left:2px solid rgba(255,255,255,.18)}
+#pad div.on{background:rgba(255,255,255,.35)}
+#jbtn{width:min(30vw,130px);aspect-ratio:1;max-height:100%;border-radius:50%;background:var(--y);box-shadow:0 7px 0 #c99a00;font-family:Jua;font-size:26px;touch-action:none;flex:none}
+#jbtn.on{transform:translateY(5px);box-shadow:0 2px 0 #c99a00}
+@media (orientation:landscape) and (max-height:600px){
+ #ctrl{position:absolute;left:0;right:0;bottom:0;height:auto;background:none;pointer-events:none;padding:0 max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));align-items:flex-end}
+ #pad,#jbtn{pointer-events:auto}#pad{height:110px;width:230px;background:rgba(0,0,0,.22)}#jbtn{width:110px;opacity:.92}
+}
+#ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:4;background:rgba(29,37,64,.35);padding:16px}
+#ov .card{width:min(420px,100%);text-align:center}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#sheet{position:fixed;inset:0;background:rgba(29,37,64,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#sheet .in{background:#fff;width:min(560px,100%);border-radius:26px 26px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
+#sheet h2{font-size:24px;margin-bottom:8px}
+</style>
+</head>
+<body>
+<div id="ui">
+ <div class="top"><h1 id="title">🐾 점프 패밀리</h1><button class="ib" id="sndBtn" aria-label="소리 켜고 끄기">🔊</button><button class="ib" id="exitBtn" hidden aria-label="방 나가기">🚪</button></div>
+ <div class="scroll" id="scr"></div>
+</div>
+<div id="play" hidden>
+ <div id="cvWrap"><canvas id="cv"></canvas>
+  <div id="hudBtns"><button class="ib" id="sndBtn2" aria-label="소리">🔊</button><button class="ib" id="homeBtn" aria-label="스테이지 고르기로">🏠</button></div>
+  <div id="ov" hidden></div></div>
+ <div id="ctrl"><div id="pad" aria-label="왼쪽 오른쪽"><div id="padL">◀</div><div id="padR">▶</div></div><button id="jbtn" aria-label="점프">점프</button></div>
+</div>
+<div id="sheet" hidden><div class="in" id="sheetIn"></div></div>
+<div id="toast" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="js/net.js"></script>
+<script src="js/world.js"></script>
+<script src="js/art.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
