@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>우리 가족 드라이브 게임</title>
+<meta name="claude:search" content="차 안에서 가족이 각자 폰으로 같은 방에 들어가 함께 하는 협동 미니게임 모음. 4자리 방 코드로 모여 창밖 빙고, 마음 맞추기, 폭탄 해체, 그림 릴레이, 단서 탐정을 함께 풀며 가족 별과 여행 스티커를 모은다. 하늘색 바탕에 노란 차선 느낌의 큰 버튼 화면.">
+<meta name="theme-color" content="#3fa9f5">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 주말 가족 드라이브, 신나고 다정하게
+   IDEA: 고속도로 휴게소 스티커북 — 차창 밖 하늘과 노란 차선
+   PICTURE: 하늘색 화면 위 큰 게임 카드, 위에 가족 얼굴 줄
+   COLOUR and TYPE: 하늘색 바탕, 노랑 포인트, 도로 회색, Jua 제목 / Gothic A1 본문
+   LAYOUT: 세로 한 손 화면, 위 방 코드·가족 / 가운데 게임 / 아래 큰 버튼 */
+:root{--sky:#3fa9f5;--ink:#14213d;--y:#ffd23f;--road:#3d4452;--card:#fff;--good:#20a862;--bad:#ff5a5f;--line:rgba(20,33,61,.12)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;color:var(--ink);font:16px/1.45 "Gothic A1",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+body{background:linear-gradient(#4fb3f6,#9edbff 70%,#cdeeff)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+h1,h2,h3{font-family:Jua,"Gothic A1",sans-serif;font-weight:400;margin:0;line-height:1.1}
+input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:8px;min-height:44px}
+.top h1{flex:1;font-size:22px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{background:#fff;border-radius:999px;padding:6px 12px;font-weight:800;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);white-space:nowrap}
+.ib{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.92);font-size:19px;box-shadow:0 3px 0 rgba(0,0,0,.12);flex:none}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 8px}
+.card{background:var(--card);border-radius:22px;box-shadow:0 5px 0 rgba(0,0,0,.1);padding:14px}
+.btn{border-radius:18px;padding:13px 16px;font-weight:800;font-size:18px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.16);min-height:54px}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.16)}
+.btn:disabled{opacity:.45}
+.btn.y{background:var(--y)}.btn.g{background:var(--good);color:#fff}.btn.r{background:var(--bad);color:#fff}.btn.d{background:var(--road);color:#fff}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.col{display:flex;flex-direction:column;gap:10px}
+.muted{opacity:.65;font-size:14px}
+.center{text-align:center}
+.big{font-family:Jua,sans-serif;font-size:44px;line-height:1}
+.txt{width:100%;font-size:20px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#fff}
+.emo{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.emo button{font-size:24px;background:#f1f6fb;border-radius:12px;aspect-ratio:1}
+.emo button.on{background:var(--y)}
+.fam{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.fam::-webkit-scrollbar{display:none}
+.av{flex:none;min-width:56px;text-align:center;background:#fff;border-radius:16px;padding:5px 6px 4px;box-shadow:0 3px 0 rgba(0,0,0,.1)}
+.av .e{font-size:24px;line-height:1.1}.av .n{font-size:11.5px;font-weight:800;white-space:nowrap;max-width:64px;overflow:hidden;text-overflow:ellipsis}
+.av.me{background:var(--y)}.av.host .n::after{content:" 👑"}
+.games{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gc{background:#fff;border-radius:22px;padding:13px 12px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.1);display:flex;flex-direction:column;gap:3px;min-height:128px}
+.gc:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.1)}
+.gc .e{font-size:36px;line-height:1}.gc b{font-family:Jua;font-weight:400;font-size:20px}.gc span{font-size:12.5px;opacity:.72}
+.gc small{margin-top:auto;font-weight:800;font-size:12px;color:#b07d00}
+.road{height:14px;border-radius:8px;background:repeating-linear-gradient(90deg,var(--y) 0 26px,transparent 26px 46px) center/100% 4px no-repeat,var(--road);margin:12px 0}
+.stk{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.stk div{aspect-ratio:1;border-radius:14px;background:#eef6fc;display:flex;align-items:center;justify-content:center;font-size:24px}
+.stk div.off{filter:grayscale(1);opacity:.3}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px;color:#fff;font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.2)}
+.hd h2{font-size:24px}
+.lives{font-size:20px;letter-spacing:1px}
+.timer{font-family:Jua,sans-serif;font-size:26px;background:#fff;color:var(--ink);border-radius:14px;padding:2px 12px;text-shadow:none;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.timer.low{background:var(--bad);color:#fff}
+</style>
+</head>
+<body>
+<div id="app">
+ <div class="top"><h1 id="title">🚗 우리 가족 드라이브 게임</h1><span class="chip" id="stars">⭐ 0</span><button class="ib" id="sndBtn" aria-label="소리">🔊</button><button class="ib" id="exitBtn" hidden aria-label="방 나가기">🚪</button></div>
+ <section class="screen" id="scr"></section>
+</div>
+<style>
+#sheet{position:fixed;inset:0;background:rgba(20,33,61,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#sheet .in{background:#fff;width:min(560px,100%);border-radius:26px 26px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom));max-height:86vh;overflow:auto}
+#sheet h2{font-size:24px;margin-bottom:10px}
+#toast{position:fixed;left:50%;top:64px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+#cele{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:28}
+#cele div{background:#fff;border-radius:26px;padding:18px 26px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:cel 1.6s ease-out forwards;font-family:Jua,sans-serif;font-size:30px}
+#cele div b{display:block;font-size:64px;font-weight:400;line-height:1.1}
+@keyframes cel{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.08);opacity:1}25%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+</style>
+<div id="sheet" hidden><div class="in" id="sheetIn"></div></div>
+<div id="toast" hidden></div>
+<div id="cele" hidden></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script src="js/net.js"></script>
+<script src="js/data.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
