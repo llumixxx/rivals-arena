@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>내가바로 화학자! — 놀이처럼 배우는 화학 실험실</title>
+<meta name="claude:search" content="원소 118개와 여러 화합물을 비커에 넣고 온도·불꽃·빛·전기·압력을 바꿔 가며 실험하는 어린이용 가상 화학 실험실. 수소와 산소로 물 만들기처럼 검증된 반응만 원자 애니메이션으로 보여 주고, 온도에 따른 고체·액체·기체 변화, 불꽃 반응, 주기율표, 반응 도감을 담았다.">
+<meta name="theme-color" content="#16324f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gothic+A1:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 과학관 선생님, 짧고 정확하게
+   IDEA: 밤의 실험실 — 짙은 남색 작업대 위에서 빛나는 유리 비커
+   PICTURE: 위에 큰 비커 캔버스, 아래에 넣은 물질 칩과 조건 버튼, 맨 아래 탭
+   COLOUR and TYPE: 남색 #16324f 바탕, 민트 #3be8b0 포인트, 경고 #ff6b5a / Jua 제목, Gothic A1 본문
+   LAYOUT: 세로 한 손, 하단 탭 5개 */
+:root{--bg:#16324f;--bg2:#0d2236;--card:#ffffff;--ink:#14233a;--mint:#3be8b0;--y:#ffd23f;--bad:#ff6b5a;--line:rgba(20,35,58,.12);--soft:#eef4fa}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);font:15px/1.5 "Gothic A1",system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+body{background:radial-gradient(circle at 50% -10%,#24507a,var(--bg) 45%,var(--bg2))}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+h1,h2,h3{font-family:Jua,"Gothic A1",sans-serif;font-weight:400;margin:0;line-height:1.15}
+input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;max-width:620px;margin:0 auto;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px 6px;color:#fff}
+header h1{flex:1;font-size:23px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{background:rgba(255,255,255,.14);border-radius:99px;padding:4px 10px;font-weight:800;font-size:13px;white-space:nowrap}
+.ib{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.14);font-size:18px;flex:none}
+main{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px 12px}
+nav{display:flex;background:#0b1b2c;padding:4px 4px max(6px,env(safe-area-inset-bottom));gap:2px}
+nav button{flex:1;color:#9fb3c8;font-size:11.5px;font-weight:800;padding:6px 0 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button b{font-size:21px;line-height:1.1;font-weight:400}
+nav button.on{color:#fff;background:rgba(59,232,176,.16)}
+.card{background:var(--card);border-radius:20px;padding:12px;box-shadow:0 4px 0 rgba(0,0,0,.18);margin-top:10px}
+.btn{border-radius:16px;padding:10px 14px;font-weight:800;font-size:16px;background:var(--soft);min-height:46px}
+.btn:active{transform:translateY(2px)}
+.btn:disabled{opacity:.4}
+.btn.go{background:var(--mint);color:#06281d;font-size:20px;min-height:58px;box-shadow:0 5px 0 #1a9f74}
+.btn.go:active{box-shadow:0 2px 0 #1a9f74}
+.btn.y{background:var(--y)}
+.row{display:flex;gap:8px;align-items:center}
+.muted{opacity:.62;font-size:13px}
+.stage{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(#1d3d5f,#0f2740);box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+.stage canvas{display:block;width:100%;touch-action:none}
+.vchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vchip{background:#fff;border-radius:99px;padding:5px 6px 5px 12px;font-weight:800;display:flex;align-items:center;gap:6px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.vchip i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:13px}
+.vchip.add{background:var(--y);padding:5px 14px}
+.conds{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.cond{background:rgba(255,255,255,.12);color:#fff;border-radius:14px;padding:6px 2px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center}
+.cond b{font-size:20px;font-weight:400;line-height:1.2}
+.cond.on{background:var(--y);color:var(--ink)}
+.temp{background:rgba(255,255,255,.1);border-radius:16px;padding:8px 12px;margin-top:8px;color:#fff}
+.temp .tv{font-family:Jua;font-size:24px}
+input[type=range]{width:100%;accent-color:var(--mint);height:32px}
+.qb{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.qb button{background:rgba(255,255,255,.14);color:#fff;border-radius:10px;padding:4px 9px;font-size:12.5px;font-weight:800}
+.eq{font-family:Jua;font-size:24px;text-align:center;line-height:1.3;word-break:keep-all}
+.tag{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800;margin:2px 2px 0 0}
+.tag.w{background:#ffe1dc;color:#b02a17}
+.res h2{font-size:22px}
+.res p{margin:6px 0}
+.res .lab{font-weight:800;font-size:13px;opacity:.6;margin-top:8px}
+/* 주기율표 */
+.pt{display:grid;grid-template-columns:repeat(18,38px);grid-auto-rows:44px;gap:2px;padding:4px;width:max-content}
+.el{border-radius:7px;font-size:9px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;color:#14233a;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
+.el b{font-size:15px;font-family:Jua;font-weight:400}
+.el span{font-size:8px;opacity:.7;white-space:nowrap;overflow:hidden;max-width:36px}
+.ptwrap{overflow:auto;-webkit-overflow-scrolling:touch;border-radius:16px;background:rgba(255,255,255,.06);margin-top:8px}
+.legend{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.legend span{font-size:11px;font-weight:800;border-radius:8px;padding:2px 7px;color:#14233a}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+.kv b{opacity:.6;font-weight:800}
+.list button{display:flex;width:100%;text-align:left;align-items:center;gap:10px;padding:10px;border-radius:14px;background:var(--soft);margin-top:6px;font-weight:800}
+.list button small{display:block;font-weight:600;opacity:.6;font-size:12px}
+.tabs2{display:flex;gap:6px;margin-bottom:8px}.tabs2 button{flex:1;border-radius:12px;padding:8px 0;font-weight:800;background:var(--soft)}.tabs2 button.on{background:var(--mint)}
+.progress{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.progress i{display:block;height:100%;background:var(--mint)}
+.flame-btns{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}
+.flame-btns button{background:#fff;border-radius:14px;padding:6px 0;font-weight:800;font-size:12px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.flame-btns button b{display:block;font-family:Jua;font-size:20px;font-weight:400}
+.flame-btns button.on{background:var(--y)}
+#sheet{position:fixed;inset:0;background:rgba(5,15,25,.55);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+#sheet .in{background:#fff;width:min(620px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:16px 14px max(16px,env(safe-area-inset-bottom))}
+#sheet h2{font-size:22px}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:#fff;color:var(--ink);padding:10px 16px;border-radius:14px;font-weight:800;z-index:30;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.newbadge{background:var(--bad);color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:800}
+.warnbar{background:#fff3d6;color:#7a4b00;border-radius:12px;padding:6px 10px;font-size:12.5px;font-weight:700;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header><h1>🧪 내가바로 화학자!</h1><span class="chip" id="score">📒 0</span><button class="ib" id="snd" aria-label="소리">🔊</button></header>
+ <main id="main"></main>
+ <nav id="nav">
+  <button data-t="lab" class="on"><b>🧪</b>실험대</button>
+  <button data-t="temp"><b>🌡️</b>온도 실험</button>
+  <button data-t="flame"><b>🔥</b>불꽃 반응</button>
+  <button data-t="table"><b>🔬</b>주기율표</button>
+  <button data-t="book"><b>📒</b>반응 도감</button>
+ </nav>
+</div>
+<div id="sheet" hidden><div class="in" id="sheetIn"></div></div>
+<div id="toast" hidden></div>
+<script src="js/elements.js"></script>
+<script src="js/reactions.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
