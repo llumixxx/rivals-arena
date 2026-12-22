@@ -30,6 +30,16 @@ mark{background:#ffe08a;color:#3d2e38;border-radius:4px}
 .shop div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2);margin-top:4px}
 .shop em{font-style:normal;font-weight:800;color:var(--hot);white-space:nowrap}
 .fine a{color:var(--acc-strong)}
+.pic{flex:none;width:76px;height:70px;border-radius:16px;background:var(--img-bg);display:flex;align-items:center;justify-content:center}
+[data-theme="dark"] .pic{background:linear-gradient(135deg,#f3dfe7,#dfe8f5 60%,#e0efe6)}
+.pic img{max-width:64px;max-height:62px;image-rendering:pixelated}
+.pic.big{width:112px;height:104px;border-radius:20px}.pic.big img{max-width:none;max-height:none;zoom:1.6}
+.hd{display:flex;gap:12px;align-items:center;margin-bottom:10px}.hd>div:last-child{min-width:0}.hd .eff{margin:6px 0 0}
+.ing span{display:inline-flex;align-items:center;white-space:pre}
+.pc-name,.nm{word-break:keep-all}
+.ing img,.shop img{width:20px;height:20px;object-fit:contain;margin-right:5px;flex:none}
+.shop span{display:inline-flex;align-items:center}.shop img{width:26px;height:26px;margin-right:8px}
+.nm .in{display:flex;align-items:center;gap:10px}.nm .pic{width:60px;height:54px;border-radius:12px}.nm .pic img{max-width:54px;max-height:48px}
 .where{font-size:13.5px;color:var(--ink2);margin-top:6px}
 .dex-table td,.dex-table th{text-align:left}.dex-table td:last-child,.dex-table th:last-child{text-align:right;white-space:nowrap}
 .dex-table tr.row:focus-visible{outline-offset:-3px}
@@ -110,8 +120,9 @@ const SHOPS=["전체","쌀 가게","정육점","생선 상인","야채 상인","
 const S={tab:"r",q:"",cat:"전체",tgt:"전체",shop:"전체",sort:0,view:"card",fav:false,n:60};
 const won=v=>v==null?"-":v.toLocaleString()+" 스톤";
 
+const im=id=>IMG[id]?`<img src="img/${IMG[id]}.gif" alt="" loading="lazy" decoding="async">`:"",pic=(id,c="")=>`<div class="pic ${c}">${im(id)}</div>`;
 const effH=r=>{const b=[];if(r.hp)b.push(`<span class="hp">내구력 ${r.hp}</span>`);if(r.mp)b.push(`<span>기력 ${r.mp}</span>`);if(!b.length)b.push(`<span>${esc(r.eff)}</span>`);if(r.to)b.push(`<span class="to${/전체/.test(r.to)?" pt":""}">${esc(r.to)}</span>`);return b.join("")};
-const ingH=(r,ws)=>r.ing.map(t=>{const [n,g]=ing(t);return `<span>${hl(n,ws)}${g?`<i>${esc(g)}</i>`:""}</span>`}).join("");
+const ingH=(r,ws)=>r.ing.map(t=>{const [n,g]=ing(t);return `<span>${im(t[1])}${hl(n,ws)}${g?`<i>${esc(g)}</i>`:""}</span>`}).join("");
 const heart=r=>`<button class="heart${favs.has(r.id)?" on":""}" type="button" data-fav="${r.id}" aria-label="즐겨찾기" aria-pressed="${favs.has(r.id)}">♥</button>`;
 
 function list(){
@@ -129,17 +140,17 @@ function draw(){
   $("tip").innerHTML=m?"<b>Tip:</b> \"ㅎㅊ\"만 쳐도 후추가 나와요. 재료를 누르면 그 재료가 들어가는 요리를 보여줘요.":"<b>Tip:</b> \"ㄹㅋㅂㅊ\" → 롤카베츠. \"ㄱㄱㅇ ㅎㅊ\"처럼 띄어 쓰면 두 재료가 다 들어가는 요리를 찾아요.";
   $("n").textContent=a.length;$("empty").hidden=!!a.length;$("loadmore").hidden=a.length<=S.n;
   const table=!m&&S.view==="text";g.classList.toggle("text-view",table);
-  g.innerHTML=m?part.map(x=>`<div class="pcard" role="button" tabindex="0" data-m="${x[0]}"><div class="pc-name">${hl(x[1],ws)}</div><div class="eff"><span>${hl(x[2],ws)}</span></div><div class="where">${hl(x[3],ws)}</div><div class="pc-foot"><span>요리 ${uses[x[0]]||0}개에 사용</span><b>${won(x[4])}</b></div></div>`).join("")
-  :table?(part.length?`<div class="dex-wrap"><table class="dex-table"><thead><tr><th>요리</th><th>효과</th><th>조합</th><th>재료비</th></tr></thead><tbody>${part.map(r=>`<tr class="row" tabindex="0" data-r="${r.id}"><td class="nm">${hl(r.name,ws)}</td><td><div class="eff" style="margin:0">${effH(r)}</div></td><td><div class="ing">${ingH(r,ws)}</div></td><td>${won(r.cost)}</td></tr>`).join("")}</tbody></table></div>`:"")
-  :part.map(r=>`<div class="pcard" role="button" tabindex="0" data-r="${r.id}">${heart(r)}<div class="pc-name">${hl(r.name,ws)}</div><div class="eff">${effH(r)}</div><div class="ing">${ingH(r,ws)}</div><div class="pc-foot"><span>재료비</span><b>${won(r.cost)}</b></div></div>`).join("");
+  g.innerHTML=m?part.map(x=>`<div class="pcard" role="button" tabindex="0" data-m="${x[0]}"><div class="hd">${pic(x[0])}<div><div class="pc-name">${hl(x[1],ws)}</div><div class="eff"><span>${hl(x[2],ws)}</span></div></div></div><div class="where">${hl(x[3],ws)}</div><div class="pc-foot"><span>요리 ${uses[x[0]]||0}개에 사용</span><b>${won(x[4])}</b></div></div>`).join("")
+  :table?(part.length?`<div class="dex-wrap"><table class="dex-table"><thead><tr><th>요리</th><th>효과</th><th>조합</th><th>재료비</th></tr></thead><tbody>${part.map(r=>`<tr class="row" tabindex="0" data-r="${r.id}"><td class="nm"><div class="in">${pic(r.id)}<span>${hl(r.name,ws)}</span></div></td><td><div class="eff" style="margin:0">${effH(r)}</div></td><td><div class="ing">${ingH(r,ws)}</div></td><td>${won(r.cost)}</td></tr>`).join("")}</tbody></table></div>`:"")
+  :part.map(r=>`<div class="pcard" role="button" tabindex="0" data-r="${r.id}">${heart(r)}<div class="hd">${pic(r.id)}<div><div class="pc-name">${hl(r.name,ws)}</div><div class="eff">${effH(r)}</div></div></div><div class="ing">${ingH(r,ws)}</div><div class="pc-foot"><span>재료비</span><b>${won(r.cost)}</b></div></div>`).join("");
 }
 let back=null;
 function open(id){
   const r=byId[id],g={};r.ing.forEach(t=>(g[t[1]?mat[t[1]][3]:"구매처 정보 없음"]??=[]).push(t));
   const twin=same[r.key].filter(x=>x!==r).map(x=>x.name);
   const odd=r.ing.some(t=>{const k=(t[0].match(/\((숯\d)\)/)||[])[1];return k&&t[1]&&mat[t[1]][2]!==k});
-  $("mBody").innerHTML=`<div class="m-top"><div><div class="m-name" id="mName">${esc(r.name)}</div><div class="eff" style="margin-bottom:0">${effH(r)}</div></div></div>
-  <div class="m-sec"><h3>장보기 목록</h3>${Object.entries(g).map(([s,l])=>`<div class="shop"><b>${esc(s)}</b>${l.map(t=>{const [n,k]=ing(t);return `<div><span>${esc(n)}${k?` (${esc(k)})`:""}</span><em>${t[1]?won(mat[t[1]][4]):"-"}</em></div>`}).join("")}</div>`).join("")}
+  $("mBody").innerHTML=`<div class="m-top">${pic(r.id,"big")}<div><div class="m-name" id="mName">${esc(r.name)}</div><div class="eff" style="margin-bottom:0">${effH(r)}</div></div></div>
+  <div class="m-sec"><h3>장보기 목록</h3>${Object.entries(g).map(([s,l])=>`<div class="shop"><b>${esc(s)}</b>${l.map(t=>{const [n,k]=ing(t);return `<div><span>${im(t[1])}${esc(n)}${k?` (${esc(k)})`:""}</span><em>${t[1]?won(mat[t[1]][4]):"-"}</em></div>`}).join("")}</div>`).join("")}
   <div class="m-total"><span>재료비 합계</span><b>${won(r.cost)}</b></div><div class="m-total"><span>완성품 도감 가격</span><b>${won(r.sell)}</b></div></div>
   ${twin.length?`<p class="fine">조합이 똑같은 요리: ${esc(twin.join(", "))}. 원문에도 같은 재료로 적혀 있어요.</p>`:""}${odd?`<p class="fine">원문의 숯 이름과 등급이 서로 달라서 이름 기준으로 계산했어요.</p>`:""}
   <p class="fine">원문: ${esc(r.ing.map(t=>t[0]).join(" + "))} · <a href="https://pooyas.com/sa_item/${r.id}" target="_blank" rel="noopener">도감 원문 보기</a></p>
