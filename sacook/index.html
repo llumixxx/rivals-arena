@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쟈쟈서버 요리 도감</title>
+<meta name="description" content="스톤에이지 요리 조합과 재료 구매처를 초성으로 찾는 도감">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="jaja-mate.css">
+<style>
+.finder{padding:18px;margin-bottom:22px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}
+.finder .f-seg button{font-size:15px;min-height:46px}
+#q{font-size:18px;font-weight:700;padding:14px 18px}
+.finder p{grid-column:1/-1;font-size:13px;color:var(--ink2)}
+.finder p b{color:var(--hot)}
+#grid{grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.pcard{font:inherit}
+.pc-name{white-space:normal;margin:0;padding-right:36px;font-size:17.5px}
+.eff{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0 10px}
+.eff span{font-size:12.5px;font-weight:800;border-radius:9px;padding:2px 9px;background:var(--up-bg);color:var(--up)}
+.eff .hp{background:var(--warn-bg);color:var(--warn)} .eff .to{background:var(--seg);color:var(--ink2)} .eff .to.pt{background:var(--ok-bg);color:var(--ok)}
+.ing{display:flex;flex-wrap:wrap;gap:5px}
+.ing span{font-size:13px;font-weight:700;border-radius:9px;padding:3px 9px;background:var(--tint)}
+.ing i{font-style:normal;color:var(--ink3);margin-left:4px;font-size:12px}
+mark{background:#ffe08a;color:#12253f;border-radius:4px}
+.pc-foot b{font-size:15px}
+.shop{background:var(--tint);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+.shop b{display:block;font-size:14px}
+.shop div{display:flex;justify-content:space-between;gap:12px;font-size:14px;color:var(--ink2);margin-top:4px}
+.shop em{font-style:normal;font-weight:800;color:var(--hot);white-space:nowrap}
+.fine a{color:var(--acc-strong)}
+.where{font-size:13.5px;color:var(--ink2);margin-top:6px}
+.dex-table td,.dex-table th{text-align:left}.dex-table td:last-child,.dex-table th:last-child{text-align:right;white-space:nowrap}
+.dex-table tr.row:focus-visible{outline-offset:-3px}
+@media(max-width:640px){.finder{grid-template-columns:1fr;padding:14px;gap:10px}#grid{grid-template-columns:1fr}.pcard{padding:14px}.page-head{margin-bottom:14px}}
+</style>
+<script src="jaja-mate.js"></script>
+</head>
+<body>
+<header class="top"><div class="top-in">
+  <button class="toggle-btn" id="toggleBtn" type="button" aria-label="메뉴 열기">☰</button>
+  <a class="brand" href="https://llumixxx.github.io/jaja/">SA 쟈쟈<small>JAJA SERVER TOOLS</small></a>
+  <span class="top-page">🍳 요리 도감</span>
+  <button class="top-dark" id="darkBtn" type="button" aria-label="다크모드 전환"><span class="moon">🌙</span><span class="sun">☀️</span></button>
+</div></header>
+<div class="sb-backdrop" id="sbBackdrop"></div>
+<div class="sidebar" id="sidebar">
+  <div class="sb-head"><div class="sb-logo"><span class="sb-logo-dot"></span>SA 쟈쟈</div><div class="sb-sub">JAJA SERVER TOOLS</div></div>
+  <div class="sb-nav" id="sbNav" data-expanded="true"></div>
+  <div class="sb-filler"><div class="sb-mascot">🍳</div><div class="sb-filler-title">요리를 누르면<br>장보기 목록이 나와요</div></div>
+  <div class="sb-footer"><span class="sb-footer-txt">요리 300개, 재료 184개</span></div>
+</div>
+
+<main class="shell">
+  <div class="page-head"><h1 class="page-title">요리 도감</h1><p class="page-sub">초성으로 검색하고 조합이랑 구매처 바로 확인!</p></div>
+  <div class="box finder">
+    <div class="f-seg" id="tab"><button type="button" data-v="r">요리 조합</button><button type="button" data-v="m">재료 구매처</button></div>
+    <input id="q" class="f-input" type="search" autocomplete="off" aria-label="검색">
+    <p id="tip"></p>
+  </div>
+  <button class="btn ghost filter-toggle" id="filterToggle" type="button" aria-expanded="false">필터·정렬 열기</button>
+  <div class="dex-layout" id="layout">
+    <aside class="filters box" id="filters">
+      <div id="fr">
+        <div class="f-title">분류</div><div class="chips" id="cat"></div>
+        <div class="f-title">대상</div><div class="chips" id="tgt"></div>
+        <div class="f-title">정렬</div>
+        <select id="sort" class="f-input" aria-label="정렬"><option value="0">기본정렬</option><option value="1">내구력 높은순</option><option value="2">기력 높은순</option><option value="3">재료비 싼순</option><option value="4">재료비 대비 회복순</option></select>
+        <div class="f-title">보기 방식</div><div class="f-seg" id="view"><button type="button" data-v="card">카드형</button><button type="button" data-v="text">표로 보기</button></div>
+        <button class="f-btn" id="fav" type="button">♥ 즐겨찾기만 보기</button>
+      </div>
+      <div id="fm"><div class="f-title">파는 상인</div><div class="chips" id="shop"></div></div>
+    </aside>
+    <section class="dex-main">
+      <div class="stats-row"><span class="pill"><b id="n"></b>표시중</span></div>
+      <div id="grid"></div>
+      <div class="empty" id="empty" hidden>검색 결과가 없어요.</div>
+      <button class="btn ghost" id="loadmore" type="button" hidden>더 보기</button>
+    </section>
+  </div>
+</main>
+<p class="foot">넷마블 스톤에이지 기준 자료라 서버마다 조합·가격·상인이 다를 수 있어요. 자료: <a href="https://pooyas.com/sa_item/category/264263">뿌야의 스톤에이지</a></p>
+<div class="modal" id="modal" hidden><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mName"><button class="mclose" id="mClose" type="button" aria-label="닫기">✕</button><div id="mBody"></div></div></div>
+
+<script src="nav.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const {$,esc}=JM, favs=JM.favStore("sa2-cook-favs"), mat=Object.fromEntries(MATERIALS.map(m=>[m[0],m]));
+/* ===== 초성 검색: 글자마다 비교해서 "후ㅊ", "고급ㅇ"처럼 섞어 쳐도 돼요 ===== */
+const eq=(t,q,last)=>{
+  if(t===q||JM.chosung(t)===q) return true;
+  const a=t.charCodeAt(0)-0xAC00,b=q.charCodeAt(0)-0xAC00;
+  return last&&b>=0&&b<11172&&b%28===0&&a>=0&&a<11172&&a-a%28===b;   // 받침 치는 중
+};
+/* 맞는 구간 [시작,끝)을 돌려줘요. 띄어쓰기는 무시. */
+function find(text,q){
+  const T=[...text].map((c,i)=>[c.toLowerCase(),i]).filter(x=>x[0]!==" "),Q=[...q];
+  for(let i=0;i+Q.length<=T.length;i++) if(Q.every((c,j)=>eq(T[i+j][0],c,j===Q.length-1))) return [T[i][1],T[i+Q.length-1][1]+1];
+  return null;
+}
+const words=()=>JM.expandClusters(S.q.toLowerCase()).split(/[\s,+]+/).filter(Boolean);
+const whole=()=>words().join("");
+const hl=(text,ws)=>{for(const w of ws){const f=find(text,w);if(f)return esc(text.slice(0,f[0]))+"<mark>"+esc(text.slice(f[0],f[1]))+"</mark>"+esc(text.slice(f[1]))}return esc(text)};
+/* 0 = 안 맞음, 1 = 재료 등에서 맞음, 2 = 이름에서 맞음 */
+const score=(name,rest)=>{const ws=words();if(!ws.length)return 1;if(find(name,whole()))return 2;return ws.every(w=>find(name,w)||rest.some(t=>find(t,w)))?1:0};
+
+const grade=m=>/\d$/.test(m[2])?m[2]:"";
+const ing=t=>t[1]?[mat[t[1]][1],grade(mat[t[1]])]:[t[0],""];
+const num=(s,w)=>+((s.match(new RegExp("(?:^|, )"+w+" (\\d+)"))||[])[1]||0);
+const who=s=>(s.match(/\(([^)]*회복)\)/)||[])[1]||"";
+const REC=RECIPES.map(r=>({id:r[0],name:r[1],cat:r[2],eff:r[3],ing:r[4],sell:r[5],cost:r[6],hp:num(r[3],"내구력"),mp:num(r[3],"기력"),to:who(r[3]),tx:r[4].flatMap(t=>ing(t)).concat(r[3])}));
+const same={};REC.forEach(r=>{r.key=r.ing.map(t=>t[1]||t[0]).sort().join();(same[r.key]??=[]).push(r)});
+const uses={};REC.forEach(r=>new Set(r.ing.map(t=>t[1])).forEach(i=>i&&(uses[i]=(uses[i]||0)+1)));
+const byId=Object.fromEntries(REC.map(r=>[r.id,r]));
+const CATS=["전체","내구력","기력","내구력·기력","페트","상태"],TG={"전체":()=>1,"파티 전체":r=>/전체/.test(r.to),"한몸":r=>/한몸/.test(r.to),"자신":r=>/자신/.test(r.to)};
+const SHOPS=["전체","쌀 가게","정육점","생선 상인","야채 상인","과일 상인","특산물 상인","후추 상인"];
+const S={tab:"r",q:"",cat:"전체",tgt:"전체",shop:"전체",sort:0,view:"card",fav:false,n:60};
+const won=v=>v==null?"-":v.toLocaleString()+" 스톤";
+
+const effH=r=>{const b=[];if(r.hp)b.push(`<span class="hp">내구력 ${r.hp}</span>`);if(r.mp)b.push(`<span>기력 ${r.mp}</span>`);if(!b.length)b.push(`<span>${esc(r.eff)}</span>`);if(r.to)b.push(`<span class="to${/전체/.test(r.to)?" pt":""}">${esc(r.to)}</span>`);return b.join("")};
+const ingH=(r,ws)=>r.ing.map(t=>{const [n,g]=ing(t);return `<span>${hl(n,ws)}${g?`<i>${esc(g)}</i>`:""}</span>`}).join("");
+const heart=r=>`<button class="heart${favs.has(r.id)?" on":""}" type="button" data-fav="${r.id}" aria-label="즐겨찾기" aria-pressed="${favs.has(r.id)}">♥</button>`;
+
+function list(){
+  if(S.tab==="m") return MATERIALS.map(m=>[score(m[1],[m[2],m[3]]),m]).filter(x=>x[0]&&(S.shop==="전체"||x[1][3].includes(S.shop))).sort((a,b)=>S.q?b[0]-a[0]:0).map(x=>x[1]);
+  const v=r=>r.cost?(r.hp+r.mp)/r.cost:0,F=[null,(a,b)=>b.hp-a.hp,(a,b)=>b.mp-a.mp,(a,b)=>(a.cost??1e9)-(b.cost??1e9),(a,b)=>v(b)-v(a)][S.sort];
+  const a=REC.map(r=>[score(r.name,r.tx),r]).filter(x=>x[0]&&(S.cat==="전체"||x[1].cat===S.cat)&&TG[S.tgt](x[1])&&(!S.fav||favs.has(x[1].id)));
+  return a.sort((x,y)=>F?F(x[1],y[1]):S.q?y[0]-x[0]:0).map(x=>x[1]);
+}
+function draw(){
+  const a=list(),ws=S.q.trim()?[whole(),...words()]:[],m=S.tab==="m",part=a.slice(0,S.n),g=$("grid");
+  document.querySelectorAll(".f-seg button").forEach(b=>{const on=b.dataset.v===(b.parentNode.id==="tab"?S.tab:S.view);b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
+  for(const [id,arr,k] of [["cat",CATS,"cat"],["tgt",Object.keys(TG),"tgt"],["shop",SHOPS,"shop"]]) $(id).innerHTML=arr.map(c=>`<button type="button" class="chip${S[k]===c?" on":""}" data-k="${k}" data-v="${c}" aria-pressed="${S[k]===c}">${c}</button>`).join("");
+  $("fav").classList.toggle("on",S.fav);$("fav").setAttribute("aria-pressed",S.fav);$("fr").hidden=m;$("fm").hidden=!m;
+  $("q").placeholder=m?"재료 이름이나 초성 (ㅎㅊ)":"요리·재료 이름이나 초성 (ㄹㅋㅂㅊ)";
+  $("tip").innerHTML=m?"<b>Tip:</b> \"ㅎㅊ\"만 쳐도 후추가 나와요. 재료를 누르면 그 재료가 들어가는 요리를 보여줘요.":"<b>Tip:</b> \"ㄹㅋㅂㅊ\" → 롤카베츠. \"ㄱㄱㅇ ㅎㅊ\"처럼 띄어 쓰면 두 재료가 다 들어가는 요리를 찾아요.";
+  $("n").textContent=a.length;$("empty").hidden=!!a.length;$("loadmore").hidden=a.length<=S.n;
+  const table=!m&&S.view==="text";g.classList.toggle("text-view",table);
+  g.innerHTML=m?part.map(x=>`<div class="pcard" role="button" tabindex="0" data-m="${x[0]}"><div class="pc-name">${hl(x[1],ws)}</div><div class="eff"><span>${hl(x[2],ws)}</span></div><div class="where">${hl(x[3],ws)}</div><div class="pc-foot"><span>요리 ${uses[x[0]]||0}개에 사용</span><b>${won(x[4])}</b></div></div>`).join("")
+  :table?(part.length?`<div class="dex-wrap"><table class="dex-table"><thead><tr><th>요리</th><th>효과</th><th>조합</th><th>재료비</th></tr></thead><tbody>${part.map(r=>`<tr class="row" tabindex="0" data-r="${r.id}"><td class="nm">${hl(r.name,ws)}</td><td><div class="eff" style="margin:0">${effH(r)}</div></td><td><div class="ing">${ingH(r,ws)}</div></td><td>${won(r.cost)}</td></tr>`).join("")}</tbody></table></div>`:"")
+  :part.map(r=>`<div class="pcard" role="button" tabindex="0" data-r="${r.id}">${heart(r)}<div class="pc-name">${hl(r.name,ws)}</div><div class="eff">${effH(r)}</div><div class="ing">${ingH(r,ws)}</div><div class="pc-foot"><span>재료비</span><b>${won(r.cost)}</b></div></div>`).join("");
+}
+let back=null;
+function open(id){
+  const r=byId[id],g={};r.ing.forEach(t=>(g[t[1]?mat[t[1]][3]:"구매처 정보 없음"]??=[]).push(t));
+  const twin=same[r.key].filter(x=>x!==r).map(x=>x.name);
+  const odd=r.ing.some(t=>{const k=(t[0].match(/\((숯\d)\)/)||[])[1];return k&&t[1]&&mat[t[1]][2]!==k});
+  $("mBody").innerHTML=`<div class="m-top"><div><div class="m-name" id="mName">${esc(r.name)}</div><div class="eff" style="margin-bottom:0">${effH(r)}</div></div></div>
+  <div class="m-sec"><h3>장보기 목록</h3>${Object.entries(g).map(([s,l])=>`<div class="shop"><b>${esc(s)}</b>${l.map(t=>{const [n,k]=ing(t);return `<div><span>${esc(n)}${k?` (${esc(k)})`:""}</span><em>${t[1]?won(mat[t[1]][4]):"-"}</em></div>`}).join("")}</div>`).join("")}
+  <div class="m-total"><span>재료비 합계</span><b>${won(r.cost)}</b></div><div class="m-total"><span>완성품 도감 가격</span><b>${won(r.sell)}</b></div></div>
+  ${twin.length?`<p class="fine">조합이 똑같은 요리: ${esc(twin.join(", "))}. 원문에도 같은 재료로 적혀 있어요.</p>`:""}${odd?`<p class="fine">원문의 숯 이름과 등급이 서로 달라서 이름 기준으로 계산했어요.</p>`:""}
+  <p class="fine">원문: ${esc(r.ing.map(t=>t[0]).join(" + "))} · <a href="https://pooyas.com/sa_item/${r.id}" target="_blank" rel="noopener">도감 원문 보기</a></p>
+  <div class="m-actions"><button class="btn" type="button" id="copy">조합 복사</button></div>`;
+  $("copy").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(r.name+": "+r.ing.map(t=>ing(t)[0]).join(" + "));b.textContent="복사했어요"}catch(_){b.textContent="복사가 안 돼요"}};
+  back=document.activeElement;$("modal").hidden=false;$("mClose").focus();
+}
+const close=()=>{$("modal").hidden=true;back?.focus?.()};
+const reset=()=>{S.n=60;draw()};
+$("q").addEventListener("input",e=>{S.q=e.target.value;reset()});
+$("tab").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.tab=b.dataset.v;S.q=$("q").value="";reset()}});
+$("view").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.view=b.dataset.v;draw()}});
+$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(b){S[b.dataset.k]=b.dataset.v;reset()}});
+$("sort").addEventListener("change",e=>{S.sort=+e.target.value;reset()});
+$("fav").addEventListener("click",()=>{S.fav=!S.fav;reset()});
+$("loadmore").addEventListener("click",()=>{S.n+=60;draw()});
+$("filterToggle").addEventListener("click",e=>{const o=$("filters").classList.toggle("open");e.target.textContent=o?"필터·정렬 닫기":"필터·정렬 열기";e.target.setAttribute("aria-expanded",o)});
+const act=e=>{
+  const f=e.target.closest("[data-fav]");if(f){if(e.type==="click"){const on=favs.toggle(f.dataset.fav);f.classList.toggle("on",on);f.setAttribute("aria-pressed",on);if(S.fav)draw()}return}
+  const r=e.target.closest("[data-r]"),m=e.target.closest("[data-m]");
+  if(e.type==="keydown"&&(r||m))e.preventDefault();
+  if(r)open(r.dataset.r);
+  if(m){Object.assign(S,{tab:"r",cat:"전체",tgt:"전체",fav:false,q:mat[m.dataset.m][1].replace(/\s/g,"")});$("q").value=S.q;reset();scrollTo(0,0)}
+};
+$("grid").addEventListener("click",act);
+$("grid").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")act(e)});
+$("mClose").onclick=close;$("modal").addEventListener("click",e=>{if(e.target===$("modal"))close()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)close()});
+draw();
+}
+</script>
+</body>
+</html>
