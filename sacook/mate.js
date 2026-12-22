@@ -1,5 +1,4 @@
-/* 쟈쟈 메이트 공통 코드 — 환각 계산기 · 펫 도감 · 아이템 도감이 같이 써요.
-   (사이드바 열고 닫기, 다크모드, 초성 검색, 즐겨찾기, 누르는 느낌) */
+/* 요리 도감 공통 코드 (다크모드, 초성 검색, 즐겨찾기, 누르는 느낌) */
 (function(){
 "use strict";
 const JM = window.JM = {};
@@ -7,34 +6,17 @@ JM.$ = id => document.getElementById(id);
 JM.esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 JM.smooth = () => !(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-/* ===== 다크모드 (예전 페이지들과 같은 sa2-theme 키) ===== */
-try{ const t = localStorage.getItem("sa2-theme"); if(t) document.documentElement.setAttribute("data-theme", t); }catch(e){}
+/* ===== 다크모드 ===== */
+try{ const t = localStorage.getItem("sacook-theme"); if(t) document.documentElement.setAttribute("data-theme", t); }catch(e){}
 JM.toggleDark = function(){
   const h = document.documentElement;
   const n = h.getAttribute("data-theme") === "dark" ? "light" : "dark";
   h.setAttribute("data-theme", n);
-  try{ localStorage.setItem("sa2-theme", n); }catch(e){}
+  try{ localStorage.setItem("sacook-theme", n); }catch(e){}
 };
 window.toggleDark = JM.toggleDark;
 
-/* ===== 사이드바 (오버레이 방식) ===== */
-function bindSidebar(){
-  const sb = JM.$("sidebar"), btn = JM.$("toggleBtn"), bd = JM.$("sbBackdrop");
-  if(!sb || !btn) return;
-  const set = open => {
-    sb.classList.toggle("open", open);
-    btn.classList.toggle("sb-open", open);
-    if(bd) bd.classList.toggle("open", open);
-    btn.textContent = open ? "✕" : "☰";
-    btn.setAttribute("aria-expanded", String(open));
-  };
-  btn.addEventListener("click", () => set(!sb.classList.contains("open")));
-  if(bd) bd.addEventListener("click", () => set(false));
-  document.addEventListener("keydown", e => { if(e.key === "Escape" && sb.classList.contains("open")) set(false); });
-  set(false);
-  const dk = JM.$("darkBtn"); if(dk) dk.addEventListener("click", JM.toggleDark);
-}
-if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindSidebar); else bindSidebar();
+document.addEventListener("DOMContentLoaded",()=>{ const d=JM.$("darkBtn"); if(d) d.addEventListener("click",JM.toggleDark); });
 
 /* ===== 초성 검색 ===== */
 const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];

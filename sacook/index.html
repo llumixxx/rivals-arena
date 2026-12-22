@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>쟈쟈서버 요리 도감</title>
+<title>스톤에이지 요리 도감</title>
 <meta name="description" content="스톤에이지 요리 조합과 재료 구매처를 초성으로 찾는 도감">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="jaja-mate.css">
+<link rel="stylesheet" href="mate.css">
 <style>
 .finder{padding:18px;margin-bottom:22px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:14px}
 .finder .f-seg button{font-size:15px;min-height:46px}
@@ -23,7 +23,7 @@
 .ing{display:flex;flex-wrap:wrap;gap:5px}
 .ing span{font-size:13px;font-weight:700;border-radius:9px;padding:3px 9px;background:var(--tint)}
 .ing i{font-style:normal;color:var(--ink3);margin-left:4px;font-size:12px}
-mark{background:#ffe08a;color:#12253f;border-radius:4px}
+mark{background:#ffe08a;color:#3d2e38;border-radius:4px}
 .pc-foot b{font-size:15px}
 .shop{background:var(--tint);border-radius:14px;padding:11px 14px;margin-bottom:8px}
 .shop b{display:block;font-size:14px}
@@ -34,23 +34,15 @@ mark{background:#ffe08a;color:#12253f;border-radius:4px}
 .dex-table td,.dex-table th{text-align:left}.dex-table td:last-child,.dex-table th:last-child{text-align:right;white-space:nowrap}
 .dex-table tr.row:focus-visible{outline-offset:-3px}
 @media(max-width:640px){.finder{grid-template-columns:1fr;padding:14px;gap:10px}#grid{grid-template-columns:1fr}.pcard{padding:14px}.page-head{margin-bottom:14px}}
+.top-dark{margin-left:auto}
 </style>
-<script src="jaja-mate.js"></script>
+<script src="mate.js"></script>
 </head>
 <body>
 <header class="top"><div class="top-in">
-  <button class="toggle-btn" id="toggleBtn" type="button" aria-label="메뉴 열기">☰</button>
-  <a class="brand" href="https://llumixxx.github.io/jaja/">SA 쟈쟈<small>JAJA SERVER TOOLS</small></a>
-  <span class="top-page">🍳 요리 도감</span>
+  <a class="brand" href="./">요리 도감<small>스톤에이지</small></a>
   <button class="top-dark" id="darkBtn" type="button" aria-label="다크모드 전환"><span class="moon">🌙</span><span class="sun">☀️</span></button>
 </div></header>
-<div class="sb-backdrop" id="sbBackdrop"></div>
-<div class="sidebar" id="sidebar">
-  <div class="sb-head"><div class="sb-logo"><span class="sb-logo-dot"></span>SA 쟈쟈</div><div class="sb-sub">JAJA SERVER TOOLS</div></div>
-  <div class="sb-nav" id="sbNav" data-expanded="true"></div>
-  <div class="sb-filler"><div class="sb-mascot">🍳</div><div class="sb-filler-title">요리를 누르면<br>장보기 목록이 나와요</div></div>
-  <div class="sb-footer"><span class="sb-footer-txt">요리 300개, 재료 184개</span></div>
-</div>
 
 <main class="shell">
   <div class="page-head"><h1 class="page-title">요리 도감</h1><p class="page-sub">초성으로 검색하고 조합이랑 구매처 바로 확인!</p></div>
@@ -83,7 +75,6 @@ mark{background:#ffe08a;color:#12253f;border-radius:4px}
 <p class="foot">넷마블 스톤에이지 기준 자료라 서버마다 조합·가격·상인이 다를 수 있어요. 자료: <a href="https://pooyas.com/sa_item/category/264263">뿌야의 스톤에이지</a></p>
 <div class="modal" id="modal" hidden><div class="mcard" role="dialog" aria-modal="true" aria-labelledby="mName"><button class="mclose" id="mClose" type="button" aria-label="닫기">✕</button><div id="mBody"></div></div></div>
 
-<script src="nav.js"></script>
 <script src="data.js"></script>
 <script>
 {
